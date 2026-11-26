@@ -120,7 +120,7 @@ class Footer extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           _contactItem(FontAwesomeIcons.whatsapp, '1162913437',
-              'https://wa.me/5491141941235', textColor, 'whatsapp_click'),
+              'https://wa.me/5491162913437', textColor, 'whatsapp_click'),
           _contactItem(Icons.mail, 'contacto@metalwailers.com',
               'mailto:contacto@metalwailers.com', textColor, 'email_click'),
           _contactItem(Icons.location_on,

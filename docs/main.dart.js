@@ -90702,7 +90702,7 @@ aft(a,b){var s=null,r=t.N,q=t.Jk
 r=A.V(new A.Y(A.b([A.a7(["label","Inicio","route","/"],r,r),A.a7(["label","Sobre nosotros","route","/sobre-nosotros"],r,r),A.a7(["label","Servicios","route","/servicios"],r,r),A.a7(["label","Contacto","route","/contacto"],r,r)],t.m0),new A.aal(b),q),q.h("ar.E"))
 return A.dM(new A.bW(B.JG,A.cu(r,B.Z,B.t,B.z),s),B.aJ,s,s,s,s)},
 Og(a){var s=this
-return A.kQ(A.cu(A.b([s.xw(B.f0,"1162913437","https://wa.me/5491141941235",a,"whatsapp_click"),s.xw(B.Kv,"contacto@metalwailers.com","mailto:contacto@metalwailers.com",a,"email_click"),s.xw(B.Ku,u.f,u.W,a,"address_click"),s.xw(B.hO,"metalwailers","https://www.instagram.com/metalwailers",a,"instagram_click")],t.p),B.T,B.dX,B.z),null,null)},
+return A.kQ(A.cu(A.b([s.xw(B.f0,"1162913437","https://wa.me/5491162913437",a,"whatsapp_click"),s.xw(B.Kv,"contacto@metalwailers.com","mailto:contacto@metalwailers.com",a,"email_click"),s.xw(B.Ku,u.f,u.W,a,"address_click"),s.xw(B.hO,"metalwailers","https://www.instagram.com/metalwailers",a,"instagram_click")],t.p),B.T,B.dX,B.z),null,null)},
 xw(a,b,c,d,e){var s=null
 return A.acv(!1,s,!0,new A.bW(B.Jo,A.fI(A.b([A.vH(a,d,s,18),B.Ao,new A.Bp(1,B.K_,A.cf(b,s,s,s,A.dj(s,s,d,s,s,s,s,s,s,s,s,16,s,s,s,s,s,!0,s,s,s,s,s,s,s,s),s,s),s)],t.p),B.T,B.t,B.z),s),s,!0,s,s,s,s,s,s,s,s,new A.aai(this,e,c),s,s,s,s)}}
 A.aaj.prototype={

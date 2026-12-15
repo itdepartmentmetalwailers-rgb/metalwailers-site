@@ -47,6 +47,7 @@ Leé también `AGENTS.md` (Next 16 cambia APIs) y `docs/PROGRESS.md`.
 - Eliminar para todos (`lib/borrar.ts`, pedido de Manuel 12/12): tocar un mensaje propio (bot o Claudia, con menos de 2 días) muestra "Eliminar para todos". Marca `borrado_at`, el panel muestra "Eliminaste este mensaje" con Deshacer y a los 10 s se le pide al gateway `DELETE /chat/deleteMessageForEveryone` (el cron levanta lo que quedó); si WhatsApp no lo revoca, `borrado_at` vuelve a null y el mensaje reaparece. El bot no ve en su historial lo borrado. Los mensajes del cliente no se pueden borrar: WhatsApp no lo permite.
 - Campaña (`/campana`, `lib/pauta/`): el cron trae de Meta (`META_ADS_TOKEN`, sólo lectura desde acá) el gasto por día y anuncio a `fg_pauta_dia`, cada 30 min. La cuenta publicitaria es sólo de Fogoneros. Lo que puso Santi va en `fg_pauta_aportes` (lo anota Manuel en la pantalla) y el interés de la tarjeta en `fg_pauta_estado.recargo_pct` (lo carga Manuel en la pantalla; null = "sin medir", nunca 0). Se cobra sobre lo gastado. La comisión de Manuel por gestionar (los 100.000 de Mercado Libre) no es plata de campaña y no va en `fg_pauta_aportes`.
 - Autor de commits: `157671390+manu-180@users.noreply.github.com`.
+- Cambiar `ANTHROPIC_API_KEY` en Vercel no redespliega: el redeploy del mismo commit lo cancela el `ignoreCommand` de `vercel.json` (no hay diferencias que construir) y no se saltea por API. Hace falta un commit que toque algo dentro de `fogoneros/` (15/12, pasó con la key del viejito).
 
 ## Comandos
 

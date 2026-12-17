@@ -51,7 +51,7 @@ export async function pedirResenas(ahora = new Date()): Promise<number> {
       .select('id');
     if (errorToma) throw new Error(`No pude reclamar la reseña: ${errorToma.code}`);
     if (!tomado?.length) continue;
-    const texto = textoDeResena(chat.nombre, Boolean(chat.venta_at), linkDeResena(PLACE_ID_GOOGLE));
+    const texto = textoDeResena(Boolean(chat.venta_at), linkDeResena(PLACE_ID_GOOGLE));
     const r = await enviarTextoDelBot(chat, texto, delayHumano(texto));
     if (!r.ok) console.error('[resena] no salió el pedido de reseña', { chatId: chat.id, error: r.error });
     else mandadas++;

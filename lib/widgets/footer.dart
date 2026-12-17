@@ -94,7 +94,7 @@ class Footer extends StatelessWidget {
           _contactItem(
             FontAwesomeIcons.whatsapp,
             '1162913437',
-            'https://wa.me/5491141941235',
+            'https://wa.me/5491162913437',
             textColor,
           ),
           _contactItem(

@@ -45,10 +45,10 @@ describe('reseña', () => {
   });
   it('el texto lleva el link al final y no nombra a nadie del equipo', () => {
     const link = linkDeResena(PLACE_ID_GOOGLE!);
-    const t = pulir(textoDeResena('Mirta Gómez', true, link));
-    expect(t).toMatch(/^Gracias por elegirnos, Mirta!/);
+    const t = pulir(textoDeResena(true, link));
+    expect(t).toMatch(/^Gracias por elegirnos! Cuando lo estrenes/);
     expect(t.endsWith(link)).toBe(true);
-    expect(pulir(textoDeResena(null, false, link))).toMatch(/^Gracias por escribirnos! Si te gustó/);
+    expect(pulir(textoDeResena(false, link))).toMatch(/^Gracias por escribirnos! Si te gustó/);
   });
 });
 

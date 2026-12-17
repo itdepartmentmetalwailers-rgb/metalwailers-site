@@ -8,6 +8,8 @@ const NO_ES_NOMBRE = new Set([
   'ventas', 'venta', 'info', 'informacion', 'admin', 'administracion', 'empresa', 'tienda', 'shop', 'store',
   'oficial', 'negocio', 'comercial', 'srl', 'sa', 'sas', 'muebles', 'deco', 'hierros', 'parrillas', 'fogoneros',
   'fogones', 'construcciones', 'servicios', 'atencion', 'cliente', 'whatsapp', 'y', 'e',
+  'gestoria', 'automotor', 'automotores', 'inmobiliaria', 'estudio', 'consultora', 'taller', 'distribuidora',
+  'ferreteria', 'kiosco', 'almacen', 'panaderia', 'carniceria', 'grupo', 'club', 'agencia', 'catering',
 ]);
 
 export function recortar(texto: string): string {

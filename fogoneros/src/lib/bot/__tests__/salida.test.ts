@@ -75,3 +75,9 @@ describe('delayHumano', () => {
     expect(delayHumano('x'.repeat(5000))).toBeLessThanOrEqual(6000);
   });
 });
+
+describe('primerNombre con nombres de negocio', () => {
+  it('no toma un negocio como nombre', () => {
+    expect(primerNombre('gestoria del Automotor')).toBeNull();
+  });
+});

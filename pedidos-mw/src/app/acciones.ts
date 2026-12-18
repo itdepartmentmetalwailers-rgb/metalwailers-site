@@ -1,7 +1,8 @@
 'use server';
 
 import { z } from 'zod';
-import { guardarPedido } from '@/lib/base';
+import { guardarPedido, resolverPago } from '@/lib/base';
+import { excluirChat, listarExcluidos, quitarExcluido } from '@/lib/entrada-base';
 import { ESTADOS, linkWhatsApp, type Pedido } from '@/lib/pedidos';
 import { desvincularWhatsApp, estadoWhatsApp, vincularWhatsApp, type Vinculo } from '@/lib/whatsapp';
 import { abrirSesion, cerrarSesion, claveCorrecta, haySesion } from '@/lib/sesion';
@@ -51,6 +52,52 @@ export async function entrar(clave: string): Promise<{ ok: boolean }> {
 
 export async function salir(): Promise<void> {
   await cerrarSesion();
+}
+
+export async function resolverComprobante(pedidoId: string, pagoId: string, confirmar: boolean): Promise<Pedido | null> {
+  if (!(await haySesion()) || !z.uuid().safeParse(pedidoId).success || typeof pagoId !== 'string' || pagoId.length > 40) return null;
+  try {
+    return await resolverPago(pedidoId, pagoId, confirmar === true, () => crypto.randomUUID());
+  } catch (e) {
+    console.error('[pedidos] no se resolvió el comprobante', e);
+    return null;
+  }
+}
+
+export type Excluido = { chat: string; nombre: string };
+
+export async function excluidos(): Promise<{ ok: boolean; lista: Excluido[] }> {
+  if (!(await haySesion())) return { ok: false, lista: [] };
+  try {
+    return { ok: true, lista: await listarExcluidos() };
+  } catch (e) {
+    console.error('[whatsapp] no se leyeron los excluidos', e);
+    return { ok: false, lista: [] };
+  }
+}
+
+export async function excluirContacto(telefono: string, nombre: string): Promise<{ ok: boolean; lista: Excluido[] }> {
+  if (!(await haySesion()) || typeof telefono !== 'string' || telefono.length > 40) return { ok: false, lista: [] };
+  const chat = linkWhatsApp(telefono)?.split('/').pop();
+  if (!chat) return { ok: false, lista: [] };
+  try {
+    await excluirChat(chat, typeof nombre === 'string' ? nombre.trim() : '');
+    return { ok: true, lista: await listarExcluidos() };
+  } catch (e) {
+    console.error('[whatsapp] no se excluyó', e);
+    return { ok: false, lista: [] };
+  }
+}
+
+export async function dejarDeExcluir(chat: string): Promise<{ ok: boolean; lista: Excluido[] }> {
+  if (!(await haySesion()) || typeof chat !== 'string' || chat.length > 40) return { ok: false, lista: [] };
+  try {
+    await quitarExcluido(chat);
+    return { ok: true, lista: await listarExcluidos() };
+  } catch (e) {
+    console.error('[whatsapp] no se quitó el excluido', e);
+    return { ok: false, lista: [] };
+  }
 }
 
 const SIN_WA: Vinculo = { estado: 'sin_vincular', numero: null, qr: null, codigo: null };

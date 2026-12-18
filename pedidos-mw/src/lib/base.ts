@@ -1,8 +1,8 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
-import { ESTADOS, diasEntre, hoyEnArgentina, sumarDias, type Estado, type Etapa, type Movimiento, type Pago, type Pedido } from './pedidos';
+import { ESTADOS, diasEntre, hoyEnArgentina, resolverPagoPendiente, sumarDias, type Estado, type Etapa, type Movimiento, type Pago, type PagoPendiente, type Pedido } from './pedidos';
 
-type Fila = {
+export type Fila = {
   id: string;
   numero: number;
   cliente: string;
@@ -15,8 +15,10 @@ type Fila = {
   motivo: string | null;
   presupuesto: number | string | null;
   pagos: Pago[];
+  pagos_por_confirmar: PagoPendiente[];
   entrega: string | null;
   origen: string;
+  chat: string | null;
   historial: Movimiento[];
   archivado: boolean;
   es_demo: boolean;
@@ -24,9 +26,9 @@ type Fila = {
   created_at: string;
 };
 
-const COLUMNAS = 'id,numero,cliente,telefono,descripcion,tipos,etapas,estado,estado_antes,motivo,presupuesto,pagos,entrega,origen,historial,archivado,es_demo,demo_base,created_at';
+const COLUMNAS = 'id,numero,cliente,telefono,descripcion,tipos,etapas,estado,estado_antes,motivo,presupuesto,pagos,pagos_por_confirmar,entrega,origen,chat,historial,archivado,es_demo,demo_base,created_at';
 
-function base() {
+export function base() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const clave = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !clave) throw new Error('Faltan NEXT_PUBLIC_SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY');
@@ -49,6 +51,7 @@ function aPedido(f: Fila): Pedido {
     motivo: f.motivo,
     presupuesto: f.presupuesto == null ? null : Number(f.presupuesto),
     pagos: f.pagos ?? [],
+    pagosPorConfirmar: f.pagos_por_confirmar ?? [],
     entrega: f.entrega,
     origen: f.origen === 'whatsapp' ? 'whatsapp' : 'manual',
     historial: f.historial ?? [],
@@ -105,7 +108,8 @@ export async function traerPedidos(): Promise<{ pedidos: Pedido[]; hoy: string; 
   return { pedidos: filas.map(aPedido), hoy, demo: filas.some((f) => f.es_demo) };
 }
 
-export async function guardarPedido(p: Pedido): Promise<void> {
+export async function guardarPedido(p: Omit<Pedido, 'pagosPorConfirmar'>): Promise<void> {
+  const db = base();
   const fila = {
     id: p.id,
     cliente: p.cliente,
@@ -124,6 +128,34 @@ export async function guardarPedido(p: Pedido): Promise<void> {
     archivado: p.archivado,
     updated_at: new Date().toISOString(),
   };
-  const { error } = await base().from('mw_pedidos').upsert(fila, { onConflict: 'id' });
+  // `chat` y `pagos_por_confirmar` los escribe sólo el webhook: el navegador no los manda y acá no se pisan.
+  const { data: previo } = await db.from('mw_pedidos').select('chat,archivado').eq('id', p.id).maybeSingle();
+  const { error } = await db.from('mw_pedidos').upsert(fila, { onConflict: 'id' });
   if (error) throw new Error(`No se pudo guardar el pedido: ${error.message}`);
+  const chat = (previo as { chat: string | null; archivado: boolean } | null)?.chat;
+  if (!chat) return;
+  const estabaArchivado = (previo as { archivado: boolean }).archivado;
+  if (p.archivado && !estabaArchivado && p.estado === 'por_confirmar') {
+    // "No es un pedido": el chat queda como personal para siempre y de este pedido no queda nada.
+    await db.from('mw_wa_chats').upsert({ chat, nombre: p.cliente.slice(0, 60), motivo: 'descartado' }, { onConflict: 'chat' });
+    await db.from('mw_wa_mensajes').delete().eq('pedido_id', p.id);
+    await db.from('mw_pedidos').update({ descripcion: '', historial: [], pagos_por_confirmar: [] }).eq('id', p.id);
+  } else if (!p.archivado && estabaArchivado) {
+    await db.from('mw_wa_chats').delete().eq('chat', chat).eq('motivo', 'descartado');
+  }
+}
+
+export async function resolverPago(pedidoId: string, pagoId: string, confirmar: boolean, nuevoId: () => string): Promise<Pedido | null> {
+  const db = base();
+  const { data, error } = await db.from('mw_pedidos').select(COLUMNAS).eq('id', pedidoId).maybeSingle();
+  if (error || !data) return null;
+  const antes = aPedido(data as Fila);
+  const despues = resolverPagoPendiente(antes, pagoId, confirmar, new Date().toISOString(), nuevoId);
+  if (despues === antes) return antes;
+  const { error: e2 } = await db
+    .from('mw_pedidos')
+    .update({ pagos: despues.pagos, pagos_por_confirmar: despues.pagosPorConfirmar, historial: despues.historial, updated_at: new Date().toISOString() })
+    .eq('id', pedidoId);
+  if (e2) throw new Error(`No se pudo resolver el pago: ${e2.message}`);
+  return despues;
 }

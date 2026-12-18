@@ -1011,6 +1011,11 @@ button.dato:active {
   background: #2fd16b;
 }
 
+.wa-punto[data-e="caida"] {
+  background: #e5484d;
+  box-shadow: 0 0 0 3px rgb(229 72 77 / 0.25);
+}
+
 .qr {
   position: relative;
   display: grid;

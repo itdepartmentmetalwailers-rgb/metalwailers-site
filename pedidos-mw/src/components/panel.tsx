@@ -3,7 +3,7 @@
 import { Banknote, House, LayoutList, LogOut, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { guardar, salir, whatsapp } from '@/app/acciones';
+import { guardar, resolverComprobante, salir, whatsapp } from '@/app/acciones';
 import { NOMBRE_ESTADO, armarInicio, cambiarEstado, type Estado, type Pedido, type Tablero } from '@/lib/pedidos';
 import type { EstadoWa } from '@/lib/whatsapp';
 import { Detalle, Frenar, Nuevo } from './hoja';
@@ -20,6 +20,7 @@ type Contexto = {
   hoy: string;
   tablero: Tablero;
   aplicar: (siguiente: Pedido, texto: string) => void;
+  resolverPago: (pedido: Pedido, pagoId: string, confirmar: boolean) => void;
   crear: (pedido: Pedido) => void;
   mover: (id: string, estado: Estado) => void;
   resaltado: string | null;
@@ -80,7 +81,12 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
       if (document.visibilityState === 'visible' && cola.current.size === 0) router.refresh();
     };
     document.addEventListener('visibilitychange', alVolver);
-    return () => document.removeEventListener('visibilitychange', alVolver);
+    // Lo que entra por WhatsApp aparece solo: se vuelve a pedir cada pocos segundos mientras la pestaña se ve.
+    const cada = setInterval(alVolver, 12_000);
+    return () => {
+      document.removeEventListener('visibilitychange', alVolver);
+      clearInterval(cada);
+    };
   }, [router]);
 
   const avisar = useCallback((texto: string, deshacer?: () => void) => {
@@ -189,6 +195,20 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
     [avisar, mandar, poner, resaltar],
   );
 
+  const resolverPago = useCallback(
+    (pedido: Pedido, pagoId: string, confirmar: boolean) => {
+      (cola.current.get(pedido.id) ?? Promise.resolve())
+        .then(() => resolverComprobante(pedido.id, pagoId, confirmar))
+        .then((r) => {
+          if (!r) throw new Error('no se pudo');
+          poner(r);
+          avisar(confirmar ? 'Pago confirmado' : 'Comprobante descartado');
+        })
+        .catch(() => avisar('No se pudo. Probá de nuevo'));
+    },
+    [avisar, poner],
+  );
+
   const quitar = useCallback(
     (id: string) => {
       medir();
@@ -261,7 +281,12 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
     } catch {}
     const leidos = new Set(guardados);
     queueMicrotask(() => setVistos(leidos));
-    whatsapp().then((r) => r.ok && setWa({ estado: r.estado, numero: r.numero }));
+    const leerWa = () => {
+      if (document.visibilityState === 'visible') whatsapp().then((r) => r.ok && setWa((a) => (a?.estado === r.estado && a.numero === r.numero ? a : { estado: r.estado, numero: r.numero })));
+    };
+    leerWa();
+    const cada = setInterval(leerWa, 60_000);
+    return () => clearInterval(cada);
   }, []);
 
   const marcarVisto = useCallback((id: string) => {
@@ -302,6 +327,7 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
       hoy,
       tablero,
       aplicar,
+      resolverPago,
       crear,
       mover,
       resaltado,
@@ -318,7 +344,7 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
       ahora: () => new Date().toISOString(),
       id: () => crypto.randomUUID(),
     }),
-    [vivos, hoy, tablero, aplicar, crear, mover, resaltado, esNuevo, marcarVisto, abrirHoja],
+    [vivos, hoy, tablero, aplicar, resolverPago, crear, mover, resaltado, esNuevo, marcarVisto, abrirHoja],
   );
 
   const abierto = hoja?.tipo === 'pedido' || hoja?.tipo === 'frenar' ? vivos.find((p) => p.id === hoja.id) : null;
@@ -350,7 +376,7 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
           </button>
           <button className="riel-item mt-auto" onClick={abrirWa}>
             <LogoWhatsApp size={18} />
-            <span className="flex-1">{wa?.estado === 'conectado' ? 'WhatsApp conectado' : 'Conectar WhatsApp'}</span>
+            <span className="flex-1">{wa?.estado === 'conectado' ? 'WhatsApp conectado' : wa?.estado === 'caida' ? 'WhatsApp desconectado' : 'Conectar WhatsApp'}</span>
             <span className="wa-punto" data-e={wa?.estado} />
           </button>
           <button className="riel-item" onClick={cerrarSesion}>
@@ -362,7 +388,7 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
         <header className="oscuro sticky top-0 z-30 flex h-14 items-center justify-between bg-negro pl-4 pr-1 text-white lg:hidden" style={{ paddingTop: 'env(safe-area-inset-top)', height: 'calc(56px + env(safe-area-inset-top))' }}>
           <Marca demo={demo} chica />
           <div className="flex items-center">
-            <button className="icono-boton relative" onClick={abrirWa} aria-label={wa?.estado === 'conectado' ? 'WhatsApp conectado' : 'Conectar WhatsApp'}>
+            <button className="icono-boton relative" onClick={abrirWa} aria-label={wa?.estado === 'conectado' ? 'WhatsApp conectado' : wa?.estado === 'caida' ? 'WhatsApp desconectado' : 'Conectar WhatsApp'}>
               <LogoWhatsApp size={20} />
               <span className="wa-punto absolute right-2 top-2 ring-2 ring-negro" data-e={wa?.estado} />
             </button>

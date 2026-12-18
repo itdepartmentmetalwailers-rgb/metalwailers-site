@@ -523,6 +523,13 @@ export function Pedidos() {
 export function Cobros() {
   const { pedidos, tablero, abrir, hoy } = usePanel();
   const deben = useMemo(() => pedidos.filter((p) => p.estado !== 'por_confirmar' && (saldo(p) ?? 0) > 0).sort((a, b) => (saldo(b) ?? 0) - (saldo(a) ?? 0)), [pedidos]);
+  const pagaron = useMemo(() => {
+    const ultimo = (p: Pedido) => p.pagos.reduce((m, x) => (x.fecha > m ? x.fecha : m), '');
+    return pedidos
+      .filter((p) => p.estado !== 'por_confirmar' && p.presupuesto != null && p.pagos.length > 0 && (saldo(p) ?? 1) <= 0)
+      .sort((a, b) => ultimo(b).localeCompare(ultimo(a)) || a.cliente.localeCompare(b.cliente, 'es'))
+      .map((p) => ({ p, cuando: ultimo(p) }));
+  }, [pedidos]);
   const mes = hoy.slice(0, 7);
   const cobradoMes = useMemo(() => pedidos.flatMap((p) => p.pagos).filter((x) => x.fecha.startsWith(mes)).reduce((s, x) => s + x.monto, 0), [pedidos, mes]);
   const sinPrecio = pedidos.filter((p) => p.presupuesto == null && p.estado !== 'por_confirmar' && p.estado !== 'entregado');
@@ -570,6 +577,33 @@ export function Cobros() {
             );
           })}
         </div>
+      )}
+
+      {pagaron.length > 0 && (
+        <section>
+          <h2 className="titulo mb-3 flex items-baseline gap-2 text-[19px] font-semibold">
+            Ya pagaron
+            <span className="cifra text-[15px] font-medium text-tinta-3">{pagaron.length}</span>
+          </h2>
+          <div className="bloque divide-y divide-linea overflow-hidden">
+            {pagaron.slice(0, 20).map(({ p, cuando }) => (
+              <button key={p.id} className="grid min-h-[64px] w-full grid-cols-[auto_1fr_auto] items-center gap-x-3.5 px-4 py-2.5 text-left transition-colors active:bg-black/5 [@media(hover:hover)]:hover:bg-black/[.03]" onClick={() => abrir(p.id)}>
+                <Foto pedido={p} chica />
+                <span className="min-w-0">
+                  <span className="block truncate text-[16px] font-semibold">{p.cliente}</span>
+                  <span className="mt-0.5 flex items-center gap-2 text-[12.5px] text-tinta-3">
+                    <span className="estado" data-e={p.estado}>{NOMBRE_ESTADO[p.estado]}</span>
+                    Pagó todo el {fechaCorta(cuando)}
+                  </span>
+                </span>
+                <span className="flex items-center gap-2 text-verde">
+                  <Check size={16} strokeWidth={3} aria-hidden="true" />
+                  <span className="cifra text-[18px] font-semibold">{plata(p.presupuesto ?? 0)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
       )}
 
       {sinPrecio.length > 0 && (

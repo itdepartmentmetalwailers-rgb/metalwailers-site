@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 import { guardarPedido, resolverPago } from '@/lib/base';
+import { claveDeTexto } from '@/lib/entrada';
 import { excluirChat, listarExcluidos, quitarExcluido } from '@/lib/entrada-base';
 import { ESTADOS, linkWhatsApp, type Pedido } from '@/lib/pedidos';
 import { desvincularWhatsApp, estadoWhatsApp, vincularWhatsApp, type Vinculo } from '@/lib/whatsapp';
@@ -78,7 +79,7 @@ export async function excluidos(): Promise<{ ok: boolean; lista: Excluido[] }> {
 
 export async function excluirContacto(telefono: string, nombre: string): Promise<{ ok: boolean; lista: Excluido[] }> {
   if (!(await haySesion()) || typeof telefono !== 'string' || telefono.length > 40) return { ok: false, lista: [] };
-  const chat = linkWhatsApp(telefono)?.split('/').pop();
+  const chat = claveDeTexto(telefono);
   if (!chat) return { ok: false, lista: [] };
   try {
     await excluirChat(chat, typeof nombre === 'string' ? nombre.trim() : '');

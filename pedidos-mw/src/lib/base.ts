@@ -137,7 +137,7 @@ export async function guardarPedido(p: Omit<Pedido, 'pagosPorConfirmar'>): Promi
   const estabaArchivado = (previo as { archivado: boolean }).archivado;
   if (p.archivado && !estabaArchivado && p.estado === 'por_confirmar') {
     // "No es un pedido": el chat queda como personal para siempre y de este pedido no queda nada.
-    await db.from('mw_wa_chats').upsert({ chat, nombre: p.cliente.slice(0, 60), motivo: 'descartado' }, { onConflict: 'chat' });
+    await db.from('mw_wa_chats').upsert({ chat, nombre: p.cliente.slice(0, 60), motivo: 'descartado' }, { onConflict: 'chat', ignoreDuplicates: true });
     await db.from('mw_wa_mensajes').delete().eq('pedido_id', p.id);
     await db.from('mw_pedidos').update({ descripcion: '', historial: [], pagos_por_confirmar: [] }).eq('id', p.id);
   } else if (!p.archivado && estabaArchivado) {

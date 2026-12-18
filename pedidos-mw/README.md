@@ -12,7 +12,7 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
 
 ## Lo que hay que saber antes de tocar
 
-- **Acceso**: una sola clave (`MW_PEDIDOS_CLAVE`) que deja una cookie firmada. El link que se comparte es
+- **Acceso**: una sola clave que Manuel pasa a Santi (`MW_PEDIDOS_CLAVE`, la define Manuel; el valor no va en el repo) que deja una cookie firmada. El link que se comparte es
   `https://crm.metalwailers.com/entrar#<clave>`: va después del `#` para que no llegue al servidor ni a los logs.
   Los usuarios por persona de la definición todavía no están.
 - **La tabla no tiene policies**: sólo entra el servidor con la service role. El proyecto de Supabase lo comparten

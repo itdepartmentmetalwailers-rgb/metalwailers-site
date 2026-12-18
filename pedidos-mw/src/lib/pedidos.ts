@@ -1,0 +1,217 @@
+export const ESTADOS = ['por_confirmar', 'pendiente', 'en_proceso', 'frenado', 'terminado', 'entregado'] as const;
+export type Estado = (typeof ESTADOS)[number];
+
+export const NOMBRE_ESTADO: Record<Estado, string> = {
+  por_confirmar: 'Por confirmar',
+  pendiente: 'Pendiente',
+  en_proceso: 'En proceso',
+  frenado: 'Frenado',
+  terminado: 'Terminado',
+  entregado: 'Entregado',
+};
+
+// El orden es el del taller: así se arman las etapas de un pedido con varios trabajos.
+export const TRABAJOS = [
+  { id: 'laser', nombre: 'Corte láser' },
+  { id: 'plasma', nombre: 'Corte plasma' },
+  { id: 'guillotina', nombre: 'Guillotinado' },
+  { id: 'punzonado', nombre: 'Punzonado' },
+  { id: 'plegado', nombre: 'Plegado' },
+  { id: 'curvado', nombre: 'Curvado' },
+  { id: 'cilindrado', nombre: 'Cilindrado' },
+  { id: 'soldadura', nombre: 'Soldadura' },
+  { id: 'pintura', nombre: 'Pintura a horno' },
+] as const;
+export type TrabajoId = (typeof TRABAJOS)[number]['id'];
+const IDS_TRABAJO = TRABAJOS.map((t) => t.id) as readonly string[];
+
+export const MOTIVOS = [
+  'Falta material',
+  'Falta plano o medida',
+  'Falta seña',
+  'Espera al cliente',
+  'Máquina rota',
+] as const;
+
+export const MEDIOS = ['Transferencia', 'Efectivo', 'Otro'] as const;
+
+export type Etapa = { id: string; nombre: string; hecha: boolean; hechaEl: string | null };
+export type Pago = { id: string; monto: number; fecha: string; medio: string };
+export type Movimiento = { at: string; que: string };
+
+export type Pedido = {
+  id: string;
+  numero: number | null;
+  cliente: string;
+  telefono: string;
+  descripcion: string;
+  tipos: string[];
+  etapas: Etapa[];
+  estado: Estado;
+  estadoAntes: Estado | null;
+  motivo: string | null;
+  presupuesto: number | null;
+  pagos: Pago[];
+  entrega: string | null;
+  origen: 'manual' | 'whatsapp';
+  historial: Movimiento[];
+  archivado: boolean;
+  creado: string;
+};
+
+export function nombreTrabajo(id: string): string {
+  return TRABAJOS.find((t) => t.id === id)?.nombre ?? id;
+}
+
+export function ordenarTipos(tipos: string[]): string[] {
+  return [...new Set(tipos)].filter((t) => IDS_TRABAJO.includes(t)).sort((a, b) => IDS_TRABAJO.indexOf(a) - IDS_TRABAJO.indexOf(b));
+}
+
+export function etapasDe(tipos: string[], nuevoId: () => string, previas: Etapa[] = []): Etapa[] {
+  const porNombre = new Map(previas.map((e) => [e.nombre, e]));
+  const delTipo = ordenarTipos(tipos).map((t) => {
+    const nombre = nombreTrabajo(t);
+    return porNombre.get(nombre) ?? { id: nuevoId(), nombre, hecha: false, hechaEl: null };
+  });
+  const nombres = new Set<string>(TRABAJOS.map((t) => t.nombre));
+  const propias = previas.filter((e) => !nombres.has(e.nombre));
+  return [...delTipo, ...propias];
+}
+
+export function progreso(p: Pick<Pedido, 'etapas'>) {
+  const total = p.etapas.length;
+  const hechas = p.etapas.filter((e) => e.hecha).length;
+  return { hechas, total };
+}
+
+export function siguienteEtapa(p: Pick<Pedido, 'etapas'>): Etapa | null {
+  return p.etapas.find((e) => !e.hecha) ?? null;
+}
+
+export function pagado(p: Pick<Pedido, 'pagos'>): number {
+  return p.pagos.reduce((s, x) => s + x.monto, 0);
+}
+
+export function saldo(p: Pick<Pedido, 'pagos' | 'presupuesto'>): number | null {
+  if (p.presupuesto == null) return null;
+  return Math.max(0, p.presupuesto - pagado(p));
+}
+
+function anotar(p: Pedido, que: string, ahora: string): Movimiento[] {
+  return [...p.historial, { at: ahora, que }].slice(-60);
+}
+
+export function tildarEtapa(p: Pedido, etapaId: string, ahora: string): Pedido {
+  const etapa = p.etapas.find((e) => e.id === etapaId);
+  if (!etapa) return p;
+  const hecha = !etapa.hecha;
+  const etapas = p.etapas.map((e) => (e.id === etapaId ? { ...e, hecha, hechaEl: hecha ? ahora : null } : e));
+  const todas = etapas.every((e) => e.hecha);
+  let estado = p.estado;
+  if (hecha && todas && (estado === 'pendiente' || estado === 'en_proceso')) estado = 'terminado';
+  else if (hecha && estado === 'pendiente') estado = 'en_proceso';
+  else if (!hecha && (estado === 'terminado' || estado === 'entregado')) estado = 'en_proceso';
+  const que = hecha ? (estado === 'terminado' ? `${etapa.nombre}: listo. Pedido terminado` : `${etapa.nombre}: listo`) : `${etapa.nombre}: vuelve a faltar`;
+  return { ...p, etapas, estado, historial: anotar(p, que, ahora) };
+}
+
+export function cambiarEstado(p: Pedido, estado: Estado, ahora: string, motivo: string | null = null): Pedido {
+  if (estado === p.estado && (estado !== 'frenado' || motivo === p.motivo)) return p;
+  let etapas = p.etapas;
+  if (estado === 'terminado' || estado === 'entregado') {
+    etapas = etapas.map((e) => (e.hecha ? e : { ...e, hecha: true, hechaEl: ahora }));
+  }
+  const estadoAntes = estado === 'frenado' ? (p.estado === 'frenado' ? p.estadoAntes : p.estado) : null;
+  const que = estado === 'frenado' ? `Frenado: ${motivo ?? 'sin motivo'}` : NOMBRE_ESTADO[estado];
+  return { ...p, estado, estadoAntes, motivo: estado === 'frenado' ? motivo : null, etapas, historial: anotar(p, que, ahora) };
+}
+
+export function destrabar(p: Pedido, ahora: string): Pedido {
+  if (p.estado !== 'frenado') return p;
+  const vuelve = p.estadoAntes && p.estadoAntes !== 'frenado' && p.estadoAntes !== 'por_confirmar' ? p.estadoAntes : p.etapas.some((e) => e.hecha) ? 'en_proceso' : 'pendiente';
+  return { ...p, estado: vuelve, estadoAntes: null, motivo: null, historial: anotar(p, `Destrabado, vuelve a ${NOMBRE_ESTADO[vuelve].toLowerCase()}`, ahora) };
+}
+
+export function anotarPago(p: Pedido, pago: Pago, ahora: string): Pedido {
+  return { ...p, pagos: [...p.pagos, pago], historial: anotar(p, `Pago de ${plata(pago.monto)} (${pago.medio.toLowerCase()})`, ahora) };
+}
+
+export function quitarPago(p: Pedido, pagoId: string, ahora: string): Pedido {
+  const pago = p.pagos.find((x) => x.id === pagoId);
+  if (!pago) return p;
+  return { ...p, pagos: p.pagos.filter((x) => x.id !== pagoId), historial: anotar(p, `Se quitó el pago de ${plata(pago.monto)}`, ahora) };
+}
+
+export function plata(n: number): string {
+  return '$ ' + Math.round(n).toLocaleString('es-AR');
+}
+
+export function hoyEnArgentina(ahora: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(ahora);
+}
+
+export function sumarDias(fecha: string, dias: number): string {
+  const d = new Date(fecha + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+
+export function diasEntre(desde: string, hasta: string): number {
+  return Math.round((Date.parse(hasta + 'T12:00:00Z') - Date.parse(desde + 'T12:00:00Z')) / 86400000);
+}
+
+const DIA = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+export function fechaCorta(fecha: string): string {
+  const dia = fecha.length > 10 ? hoyEnArgentina(new Date(fecha)) : fecha;
+  const d = new Date(dia + 'T12:00:00Z');
+  return `${DIA[d.getUTCDay()]} ${d.getUTCDate()} ${MES[d.getUTCMonth()]}`;
+}
+
+export type Plazo = { texto: string; tono: 'tarde' | 'hoy' | 'normal' };
+
+export function plazo(entrega: string | null, hoy: string): Plazo | null {
+  if (!entrega) return null;
+  const d = diasEntre(hoy, entrega);
+  if (d < 0) return { texto: d === -1 ? 'Era para ayer' : `Atrasado ${-d} días`, tono: 'tarde' };
+  if (d === 0) return { texto: 'Para hoy', tono: 'hoy' };
+  if (d === 1) return { texto: 'Para mañana', tono: 'normal' };
+  return { texto: `Para el ${fechaCorta(entrega)}`, tono: 'normal' };
+}
+
+export type Tablero = {
+  porConfirmar: Pedido[];
+  paraHoy: Pedido[];
+  frenados: Pedido[];
+  listos: Pedido[];
+  despues: Pedido[];
+  aCobrar: number;
+};
+
+const porEntrega = (a: Pedido, b: Pedido) => (a.entrega ?? '9999').localeCompare(b.entrega ?? '9999') || a.creado.localeCompare(b.creado);
+
+export function armarHoy(pedidos: Pedido[], hoy: string): Tablero {
+  const vivos = pedidos.filter((p) => !p.archivado);
+  const abiertos = vivos.filter((p) => p.estado === 'pendiente' || p.estado === 'en_proceso');
+  const esDeHoy = (p: Pedido) => p.estado === 'en_proceso' || (p.entrega != null && p.entrega <= hoy);
+  return {
+    porConfirmar: vivos.filter((p) => p.estado === 'por_confirmar').sort((a, b) => b.creado.localeCompare(a.creado)),
+    paraHoy: abiertos.filter(esDeHoy).sort(porEntrega),
+    frenados: vivos.filter((p) => p.estado === 'frenado').sort(porEntrega),
+    listos: vivos.filter((p) => p.estado === 'terminado' || (p.estado === 'entregado' && (saldo(p) ?? 0) > 0)).sort(porEntrega),
+    despues: abiertos.filter((p) => !esDeHoy(p)).sort(porEntrega),
+    aCobrar: vivos.filter((p) => p.estado !== 'por_confirmar').reduce((s, p) => s + (saldo(p) ?? 0), 0),
+  };
+}
+
+export function soloDigitos(tel: string): string {
+  return tel.replace(/\D/g, '');
+}
+
+export function linkWhatsApp(tel: string): string | null {
+  const d = soloDigitos(tel);
+  if (d.length < 8) return null;
+  const sinCero = d.replace(/^0/, '').replace(/^(11|\d{3,4})15/, '$1');
+  return `https://wa.me/${sinCero.startsWith('54') ? sinCero : '549' + sinCero}`;
+}

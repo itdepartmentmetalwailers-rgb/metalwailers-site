@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anotarPago, armarHoy, cambiarEstado, destrabar, etapasDe, linkWhatsApp, plazo, progreso, saldo, tildarEtapa, type Pedido } from './pedidos';
+import { anotarPago, armarInicio, cambiarEstado, cuando, destrabar, etapasDe, fotoDe, linkWhatsApp, progreso, saldo, tildarEtapa, type Pedido } from './pedidos';
 
 let n = 0;
 const id = () => `e${++n}`;
@@ -85,14 +85,16 @@ describe('plata', () => {
   });
 });
 
-describe('hoy', () => {
-  it('reparte cada pedido en un solo lugar', () => {
-    const t = armarHoy(
+describe('inicio', () => {
+  it('reparte cada pedido en un solo grupo y por su fecha', () => {
+    const t = armarInicio(
       [
         pedido({ id: 'a', estado: 'en_proceso' }),
         pedido({ id: 'b', entrega: '2026-12-16' }),
         pedido({ id: 'c', entrega: '2026-12-22' }),
-        pedido({ id: 'd', estado: 'frenado', motivo: 'Falta seña' }),
+        pedido({ id: 'c2', entrega: '2026-12-17', estado: 'en_proceso' }),
+        pedido({ id: 'c3', entrega: '2026-12-18' }),
+        pedido({ id: 'd', estado: 'frenado', motivo: 'Falta seña', entrega: '2026-12-17' }),
         pedido({ id: 'e', estado: 'terminado' }),
         pedido({ id: 'f', estado: 'entregado', pagos: [{ id: 'x', monto: 100000, fecha: '2026-12-10', medio: 'Efectivo' }] }),
         pedido({ id: 'g', estado: 'entregado' }),
@@ -101,19 +103,44 @@ describe('hoy', () => {
       ],
       '2026-12-17',
     );
-    expect(t.paraHoy.map((p) => p.id)).toEqual(['b', 'a']);
+    expect(t.atrasados.map((p) => p.id)).toEqual(['b']);
+    expect(t.hoy.map((p) => p.id)).toEqual(['c2']);
+    expect(t.manana.map((p) => p.id)).toEqual(['c3']);
     expect(t.despues.map((p) => p.id)).toEqual(['c']);
+    expect(t.sinFecha.map((p) => p.id)).toEqual(['a']);
     expect(t.frenados.map((p) => p.id)).toEqual(['d']);
-    expect(t.listos.map((p) => p.id)).toEqual(['e', 'g']);
+    expect(t.listos.map((p) => p.id)).toEqual(['e']);
+    expect(t.sinCobrar.map((p) => p.id)).toEqual(['g']);
     expect(t.porConfirmar.map((p) => p.id)).toEqual(['h']);
-    expect(t.aCobrar).toBe(600000);
+    const todos = [t.porConfirmar, t.atrasados, t.hoy, t.manana, t.despues, t.sinFecha, t.frenados, t.listos, t.sinCobrar].flat().map((p) => p.id);
+    expect(new Set(todos).size).toBe(todos.length);
   });
 
-  it('dice el plazo con palabras', () => {
-    expect(plazo('2026-12-15', '2026-12-17')).toEqual({ texto: 'Atrasado 2 días', tono: 'tarde' });
-    expect(plazo('2026-12-17', '2026-12-17')?.texto).toBe('Para hoy');
-    expect(plazo('2026-12-18', '2026-12-17')?.texto).toBe('Para mañana');
-    expect(plazo('2026-12-22', '2026-12-17')?.texto).toBe('Para el mar 22 dic');
+  it('los frenados van juntos por motivo y después por nombre', () => {
+    const t = armarInicio(
+      [
+        pedido({ id: 'a', cliente: 'Zeta', estado: 'frenado', motivo: 'Falta material' }),
+        pedido({ id: 'b', cliente: 'Beto', estado: 'frenado', motivo: 'Falta seña' }),
+        pedido({ id: 'c', cliente: 'alba', estado: 'frenado', motivo: 'Falta material' }),
+      ],
+      '2026-12-17',
+    );
+    expect(t.frenados.map((p) => p.id)).toEqual(['c', 'a', 'b']);
+  });
+
+  it('dice la fecha con palabras', () => {
+    expect(cuando('2026-12-15', '2026-12-17')).toEqual({ texto: 'Atrasado 2 días', tono: 'tarde' });
+    expect(cuando('2026-12-17', '2026-12-17').texto).toBe('Hoy');
+    expect(cuando('2026-12-18', '2026-12-17').texto).toBe('Mañana');
+    expect(cuando('2026-12-22', '2026-12-17').texto).toBe('mar 22 dic');
+    expect(cuando(null, '2026-12-17').tono).toBe('vacio');
+  });
+
+  it('la foto es la del proceso que sigue', () => {
+    const etapas = etapasDe(['laser', 'plegado'], () => 'x');
+    expect(fotoDe({ tipos: ['laser', 'plegado'], etapas })?.nombre).toBe('Corte láser');
+    expect(fotoDe({ tipos: ['laser', 'plegado'], etapas: etapas.map((e, i) => ({ ...e, hecha: i === 0 })) })?.nombre).toBe('Plegado');
+    expect(fotoDe({ tipos: [], etapas: [] })).toBeNull();
   });
 });
 

@@ -1,6 +1,6 @@
 # Panel de pedidos de Metal Wailers: definición (borrador, 17/12/2026)
 
-Estado: **primera versión navegable con datos de prueba en crm.metalwailers.com** (17/12, `pedidos-mw/README.md`); WhatsApp, IA y usuarios por persona siguen sin construir. Falta el audio largo de Santi contando qué hace Metal Wailers
+Estado: **primera versión navegable con datos de prueba en crm.metalwailers.com** (17/12, `pedidos-mw/README.md`); el 18/12 se rehízo el diseño (grupos por fecha, fotos por proceso, tablero con arrastre) y se sumó la conexión del WhatsApp por QR o código; la lectura de mensajes, la IA y los usuarios por persona siguen sin construir. Falta el audio largo de Santi contando qué hace Metal Wailers
 (pedido por Manuel el 16/12 21:20). Lo marcado *a confirmar* espera eso o las preguntas del final.
 
 Vive en `pedidos-mw/` y no en `docs/` de la raíz: esa carpeta es el build de Flutter que publica

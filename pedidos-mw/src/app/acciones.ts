@@ -2,7 +2,8 @@
 
 import { z } from 'zod';
 import { guardarPedido } from '@/lib/base';
-import { ESTADOS, type Pedido } from '@/lib/pedidos';
+import { ESTADOS, linkWhatsApp, type Pedido } from '@/lib/pedidos';
+import { desvincularWhatsApp, estadoWhatsApp, vincularWhatsApp, type Vinculo } from '@/lib/whatsapp';
 import { abrirSesion, cerrarSesion, claveCorrecta, haySesion } from '@/lib/sesion';
 
 const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -50,4 +51,42 @@ export async function entrar(clave: string): Promise<{ ok: boolean }> {
 
 export async function salir(): Promise<void> {
   await cerrarSesion();
+}
+
+const SIN_WA: Vinculo = { estado: 'sin_vincular', numero: null, qr: null, codigo: null };
+
+export async function whatsapp(): Promise<{ ok: boolean } & Vinculo> {
+  if (!(await haySesion())) return { ok: false, ...SIN_WA };
+  try {
+    return { ok: true, ...(await estadoWhatsApp()) };
+  } catch (e) {
+    console.error('[whatsapp] no se pudo leer el estado', e);
+    return { ok: false, ...SIN_WA };
+  }
+}
+
+export async function conectarWhatsApp(telefono?: string): Promise<{ ok: boolean } & Vinculo> {
+  if (!(await haySesion())) return { ok: false, ...SIN_WA };
+  let numero: string | undefined;
+  if (telefono !== undefined) {
+    numero = (typeof telefono === 'string' && telefono.length <= 40 ? linkWhatsApp(telefono) : null)?.split('/').pop();
+    if (!numero) return { ok: false, ...SIN_WA };
+  }
+  try {
+    return { ok: true, ...(await vincularWhatsApp(numero)) };
+  } catch (e) {
+    console.error('[whatsapp] no se pudo vincular', e);
+    return { ok: false, ...SIN_WA };
+  }
+}
+
+export async function desconectarWhatsApp(): Promise<{ ok: boolean }> {
+  if (!(await haySesion())) return { ok: false };
+  try {
+    await desvincularWhatsApp();
+    return { ok: true };
+  } catch (e) {
+    console.error('[whatsapp] no se pudo desvincular', e);
+    return { ok: false };
+  }
 }

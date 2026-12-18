@@ -23,9 +23,9 @@ import {
   type Pedido,
 } from '@/lib/pedidos';
 import { usePanel } from './panel';
-import { BotonWhatsApp, Tramos } from './vistas';
+import { BotonWhatsApp, Foto, Tramos } from './vistas';
 
-function Hoja({ titulo, bajada, cerrar, children, pie }: { titulo: ReactNode; bajada?: ReactNode; cerrar: () => void; children: ReactNode; pie?: ReactNode }) {
+export function Hoja({ titulo, bajada, cerrar, children, pie, corta }: { titulo: ReactNode; bajada?: ReactNode; cerrar: () => void; children: ReactNode; pie?: ReactNode; corta?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const antes = document.body.style.overflow;
@@ -36,7 +36,7 @@ function Hoja({ titulo, bajada, cerrar, children, pie }: { titulo: ReactNode; ba
     };
   }, []);
   return (
-    <div className="hoja" role="dialog" aria-modal="true" ref={ref} tabIndex={-1}>
+    <div className="hoja" data-corta={corta} role="dialog" aria-modal="true" ref={ref} tabIndex={-1}>
       <div className="mx-auto mt-2 h-1 w-9 flex-none rounded-full bg-black/15 lg:hidden" />
       <div className="flex flex-none items-start justify-between gap-3 px-5 pb-3 pt-3 lg:pt-5">
         <div className="min-w-0">
@@ -109,11 +109,18 @@ function Entrega({ valor, alCambiar }: { valor: string | null; alCambiar: (v: st
 
 function Trabajos({ tipos, alCambiar }: { tipos: string[]; alCambiar: (t: string[]) => void }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="grid grid-cols-3 gap-2">
       {TRABAJOS.map((t) => {
         const puesto = tipos.includes(t.id);
         return (
-          <button type="button" key={t.id} className="chip" aria-pressed={puesto} onClick={() => alCambiar(ordenarTipos(puesto ? tipos.filter((x) => x !== t.id) : [...tipos, t.id]))}>
+          <button type="button" key={t.id} className="trabajo" aria-pressed={puesto} onClick={() => alCambiar(ordenarTipos(puesto ? tipos.filter((x) => x !== t.id) : [...tipos, t.id]))}>
+            <span className="trabajo-tilde">
+              <Check size={14} strokeWidth={3.2} />
+            </span>
+            <span className="foto" data-t="grande">
+              {/* eslint-disable-next-line @next/next/no-img-element -- miniatura fija de 10 KB */}
+              <img src={`/procesos/${t.id}.webp`} alt="" width={160} height={160} loading="lazy" decoding="async" />
+            </span>
             {t.nombre}
           </button>
         );
@@ -122,12 +129,54 @@ function Trabajos({ tipos, alCambiar }: { tipos: string[]; alCambiar: (t: string
   );
 }
 
+function Motivos({ titulo, elegido, alElegir }: { titulo?: string; elegido?: string | null; alElegir: (m: string) => void }) {
+  const [otro, setOtro] = useState('');
+  return (
+    <div className="rounded-[18px] bg-oxido-fondo p-3.5">
+      {titulo && <p className="mb-2.5 text-[14px] font-semibold text-oxido">{titulo}</p>}
+      <div className="flex flex-wrap gap-2">
+        {MOTIVOS.map((m) => (
+          <button key={m} className="chip" aria-pressed={elegido === m} onClick={() => alElegir(m)}>
+            {m}
+          </button>
+        ))}
+      </div>
+      <form
+        className="mt-2.5 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (otro.trim()) alElegir(otro.trim());
+          setOtro('');
+        }}
+      >
+        <input className="campo min-w-0 flex-1" placeholder="Otro motivo" aria-label="Otro motivo" value={otro} onChange={(e) => setOtro(e.target.value)} maxLength={120} />
+        <button className="boton" disabled={!otro.trim()}>
+          Frenar
+        </button>
+      </form>
+    </div>
+  );
+}
+
+export function Frenar({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void }) {
+  const { aplicar, ahora } = usePanel();
+  return (
+    <Hoja titulo="Por qué se frena" bajada={<p className="mt-1 truncate text-[14px] text-tinta-2">{pedido.cliente}</p>} cerrar={cerrar} corta>
+      <Motivos
+        alElegir={(m) => {
+          aplicar(cambiarEstado(pedido, 'frenado', ahora(), m), `${pedido.cliente}: frenado, ${m.toLowerCase()}`);
+          cerrar();
+        }}
+      />
+    </Hoja>
+  );
+}
+
 const ELEGIBLES: Estado[] = ['pendiente', 'en_proceso', 'frenado', 'terminado', 'entregado'];
 
 export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void }) {
   const { aplicar, ahora, id } = usePanel();
   const [frenando, setFrenando] = useState(false);
-  const [otroMotivo, setOtroMotivo] = useState('');
   const [editando, setEditando] = useState(false);
   const [nuevaEtapa, setNuevaEtapa] = useState('');
   const [monto, setMonto] = useState('');
@@ -151,7 +200,7 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
       return;
     }
     setFrenando(false);
-    if (e !== pedido.estado) aplicar(cambiarEstado(pedido, e, ahora()), NOMBRE_ESTADO[e]);
+    if (e !== pedido.estado) aplicar(cambiarEstado(pedido, e, ahora()), `${pedido.cliente}: ${NOMBRE_ESTADO[e].toLowerCase()}`);
   }
 
   function frenar(motivo: string) {
@@ -159,7 +208,6 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
     if (!m) return;
     aplicar(cambiarEstado(pedido, 'frenado', ahora(), m), `Frenado: ${m}`);
     setFrenando(false);
-    setOtroMotivo('');
   }
 
   function guardarPrecio() {
@@ -185,10 +233,15 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
 
   return (
     <Hoja
-      titulo={pedido.cliente}
+      titulo={
+        <span className="flex items-center gap-3">
+          <Foto pedido={pedido} chica />
+          <span className="min-w-0 truncate">{pedido.cliente}</span>
+        </span>
+      }
       cerrar={cerrar}
       bajada={
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div className="mt-2.5 flex flex-wrap items-center gap-2 empty:hidden">
           {pedido.telefono && <span className="mr-1 basis-full text-[14px] text-tinta-2 lg:basis-auto">{pedido.telefono}</span>}
           {wa && <BotonWhatsApp href={wa} />}
           {pedido.telefono && (
@@ -214,7 +267,7 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
                 cerrar();
               }}
             >
-              No es trabajo
+              No es un pedido
             </button>
           </div>
         </div>
@@ -228,27 +281,8 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
             ))}
           </div>
           {(frenando || pedido.estado === 'frenado') && (
-            <div className="entra mt-3 rounded-[18px] bg-oxido-fondo p-3.5">
-              <p className="mb-2.5 text-[14px] font-semibold text-oxido">{frenando ? 'Por qué se frena' : `Frenado: ${pedido.motivo}`}</p>
-              <div className="flex flex-wrap gap-2">
-                {MOTIVOS.map((m) => (
-                  <button key={m} className="chip" aria-pressed={!frenando && pedido.motivo === m} onClick={() => frenar(m)}>
-                    {m}
-                  </button>
-                ))}
-              </div>
-              <form
-                className="mt-2.5 flex gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  frenar(otroMotivo);
-                }}
-              >
-                <input className="campo min-w-0 flex-1" placeholder="Otro motivo" aria-label="Otro motivo" value={otroMotivo} onChange={(e) => setOtroMotivo(e.target.value)} maxLength={120} />
-                <button className="boton" disabled={!otroMotivo.trim()}>
-                  Frenar
-                </button>
-              </form>
+            <div className="entra mt-3">
+              <Motivos titulo={frenando ? 'Por qué se frena' : `Frenado: ${pedido.motivo}`} elegido={frenando ? null : pedido.motivo} alElegir={frenar} />
             </div>
           )}
         </>

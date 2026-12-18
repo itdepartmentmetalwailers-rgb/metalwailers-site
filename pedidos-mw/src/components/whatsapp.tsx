@@ -1,8 +1,8 @@
 'use client';
 
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { conectarWhatsApp, desconectarWhatsApp, whatsapp } from '@/app/acciones';
+import { conectarWhatsApp, dejarDeExcluir, desconectarWhatsApp, excluidos, excluirContacto, whatsapp, type Excluido } from '@/app/acciones';
 import type { EstadoWa } from '@/lib/whatsapp';
 import { Hoja } from './hoja';
 import { LogoWhatsApp } from './vistas';
@@ -20,6 +20,11 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
   const [mal, setMal] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const [saliendo, setSaliendo] = useState<'no' | 'duda' | 'si'>('no');
+  const [caida] = useState(inicial?.estado === 'caida');
+  const [lista, setLista] = useState<Excluido[]>([]);
+  const [nuevoNumero, setNuevoNumero] = useState('');
+  const [nuevoNombre, setNuevoNombre] = useState('');
+  const [malExcluido, setMalExcluido] = useState(false);
   const vivo = useRef(true);
   const avisar = useRef(alCambiar);
   useEffect(() => {
@@ -60,6 +65,25 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
     }, 5000);
     return () => clearInterval(cada);
   }, [estado, modo, recibir]);
+
+  useEffect(() => {
+    if (estado === 'conectado') excluidos().then((r) => vivo.current && r.ok && setLista(r.lista));
+  }, [estado]);
+
+  async function excluir() {
+    const r = await excluirContacto(nuevoNumero, nuevoNombre);
+    if (!vivo.current) return;
+    if (!r.ok) return setMalExcluido(true);
+    setMalExcluido(false);
+    setNuevoNumero('');
+    setNuevoNombre('');
+    setLista(r.lista);
+  }
+
+  async function quitarExcluido(chat: string) {
+    const r = await dejarDeExcluir(chat);
+    if (vivo.current && r.ok) setLista(r.lista);
+  }
 
   async function pedirCodigo() {
     if (pidiendo) return;
@@ -106,7 +130,39 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
             {numero && <p className="cifra text-[14px] text-tinta-2">{numero}</p>}
           </div>
         </div>
-        <p className="mt-3 text-[13.5px] text-tinta-2">Sólo escucha: desde acá nunca se manda un mensaje.</p>
+        <p className="mt-3 text-[13.5px] text-tinta-2">Sólo escucha: desde acá nunca se manda un mensaje. Lo que no es trabajo no se guarda.</p>
+
+        <p className="rotulo mt-6">Contactos que nunca se leen</p>
+        <p className="mb-2 text-[13px] text-tinta-3">Familia, amigos o quien no quieras que entre al panel.</p>
+        {lista.length > 0 && (
+          <ul className="bloque mb-3 divide-y divide-linea">
+            {lista.map((x) => (
+              <li key={x.chat} className="flex items-center gap-2 px-3 py-1.5">
+                <span className="min-w-0 flex-1 truncate">
+                  {x.nombre ? `${x.nombre} · ` : ''}
+                  <span className="cifra text-tinta-3">+{x.chat}</span>
+                </span>
+                <button className="icono-boton text-tinta-3" aria-label={`Volver a leer a ${x.nombre || x.chat}`} onClick={() => quitarExcluido(x.chat)}>
+                  <X size={16} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            excluir();
+          }}
+        >
+          <input className="campo min-w-0 flex-1" type="tel" inputMode="tel" placeholder="Número" aria-label="Número a excluir" value={nuevoNumero} maxLength={30} aria-invalid={malExcluido} onChange={(e) => setNuevoNumero(e.target.value)} />
+          <input className="campo min-w-0 flex-1" placeholder="Nombre" aria-label="Nombre del contacto" value={nuevoNombre} maxLength={40} onChange={(e) => setNuevoNombre(e.target.value)} />
+          <button className="boton" disabled={nuevoNumero.replace(/\D/g, '').length < 8}>
+            Sumar
+          </button>
+        </form>
+        {malExcluido && <p className="mt-1.5 text-[13px] font-medium text-oxido">No se pudo sumar. Revisá el número.</p>}
         <div className="mt-5 flex justify-center">
           {saliendo === 'no' ? (
             <button className="boton boton-fantasma text-tinta-3" onClick={() => setSaliendo('duda')}>
@@ -137,6 +193,7 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
 
   return (
     <Hoja titulo={titulo} cerrar={cerrar} corta>
+      {caida && <p className="bloque mb-4 p-3.5 text-[14px] font-medium text-oxido">Se cayó la conexión con el WhatsApp. Mientras no se vuelva a vincular no entra ningún pedido.</p>}
       <div className="mb-4 flex gap-2" role="radiogroup" aria-label="Cómo conectar">
         <button className="chip flex-1 justify-center" role="radio" aria-checked={modo === 'qr'} onClick={() => setModo('qr')}>
           Escanear el código

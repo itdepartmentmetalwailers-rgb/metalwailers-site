@@ -7,7 +7,7 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
 |---|---|
 | Producción | Vercel `pedidos-mw` (team de manu-180), Root Directory `pedidos-mw`, dominio crm.metalwailers.com |
 | Base | Supabase `ktmbtpuhqqofdkisqseq` (la compartida de Fogoneros), tabla `mw_pedidos` |
-| Secretos | envkit `pedidos-mw`: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `MW_PEDIDOS_CLAVE`, `MW_PEDIDOS_SECRETO`, `MW_WA_URL`, `MW_WA_KEY`, `MW_WA_INSTANCIA` |
+| Secretos | envkit `pedidos-mw`: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `MW_PEDIDOS_CLAVE`, `MW_PEDIDOS_SECRETO`, `MW_WA_URL`, `MW_WA_KEY`, `MW_WA_INSTANCIA`, `MW_WA_WEBHOOK_TOKEN`, `ANTHROPIC_API_KEY` (la del viejito, la misma de Fogoneros: `ANTHROPIC_API_KEY_METALWAILERS_PERSONAL` quedó sin saldo) |
 | Lógica | `src/lib/pedidos.ts` (estados, etapas, plata, grupos del Inicio), con tests |
 | WhatsApp | `src/lib/whatsapp.ts` + `src/components/whatsapp.tsx`: instancia `metalwailers-santi` del wa-gateway |
 
@@ -31,12 +31,32 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
   "Sin empezar" y `terminado` "Listo": los ids de la base no cambiaron.
 - **La foto de la tarjeta es la del proceso que sigue** (`fotoDe`), de `public/procesos/<id>.webp`: son las fotos de
   la web (`assets/images/` de la raíz) pasadas a 320 px. Un trabajo nuevo en `TRABAJOS` necesita su foto ahí.
-- **WhatsApp sólo escucha**: `whatsapp.ts` no tiene función de envío y no se le agrega. La clave `MW_WA_KEY` sólo
-  tiene alcance sobre `metalwailers-santi`. Se vincula por QR o, desde el mismo celular, con el código de 8 letras.
-  Todavía nadie lee los mensajes: falta el webhook y la detección de pedidos (`docs/DEFINICION.md` § Cómo entra un pedido).
+- **WhatsApp sólo escucha**: `whatsapp.ts` no tiene función de envío y no se le agrega (`solo-escucha.test.ts` falla si
+  algún archivo nombra una ruta de envío, de leído o de presencia). La clave `MW_WA_KEY` sólo tiene alcance sobre
+  `metalwailers-santi`. Se vincula por QR o, desde el mismo celular, con el código de 8 letras.
+- **Cómo entra un pedido** (`POST /api/webhook/whatsapp`, header `x-mw-token` = `MW_WA_WEBHOOK_TOKEN`; el gateway lo
+  registra solo con `webhook/set` al conectar y `estadoWhatsApp` lo repone si falta): `procesar.ts` lee el mensaje
+  (`entrada.ts`, puro), lo reclama por id en `mw_wa_vistos` (idempotente; si algo falla se suelta y el gateway reintenta),
+  aplica el filtro barato (`prefiltro`: grupos, estados, stickers, reacciones, propios sin pedido, saludos y risas, audios
+  sin pedido, excluidos) y recién ahí pregunta a Haiku (`clasificador.ts`, `claude-haiku-5-5`, sin razonamiento: si no, a
+  veces no devuelve texto). Fotos y PDF se bajan con `getBase64FromMediaMessage` sólo si pasaron el filtro y van a la IA
+  sin guardarse. Un `.dxf`/`.dwg`/`.step` es trabajo directo.
+- **Agrupado**: un chat tiene un solo pedido abierto (`mw_pedidos.chat`, sin entregar ni archivado); el mensaje se suma a
+  ese. Mientras está en A confirmar la IA reescribe la descripción y suma tipos; confirmado, nada se pisa y sólo se
+  completan precio y fecha vacíos. Un comprobante queda en `pagos_por_confirmar` y no suma a lo cobrado hasta "Confirmar pago".
+- **Privacidad**: de un chat que no es trabajo no se guarda nada (ni el texto; de los mensajes de trabajo se guarda el
+  texto, de fotos y audios sólo una nota). "No es un pedido" (`guardarPedido`) marca el chat como `descartado` para
+  siempre y borra mensajes y descripción del pedido; Deshacer lo revierte. Contactos que nunca se leen: lista en la hoja
+  de WhatsApp (`mw_wa_chats`, motivo `excluido`). Las tablas `mw_wa_*` no tienen policies ni grants.
+- **`chat` y `pagos_por_confirmar` son del webhook**: el navegador no los manda y `guardarPedido` no los toca; los
+  comprobantes se resuelven por la acción `resolverComprobante`, en el servidor.
+- **Todavía no**: audios sin transcribir (con pedido abierto sólo se anota "mandó un audio"), fotos y planos sin
+  guardar (queda la nota de la IA), el aviso a Santi de un pedido nuevo, y leer los comprobantes con Sonnet si Haiku no puede.
+- **El panel se refresca solo**: `router.refresh()` cada 12 s con la pestaña visible (sin Realtime: las tablas no tienen
+  policies) y el estado de WhatsApp cada 60 s. `mw_wa_conexion` guarda el último `connection.update`; conectado alguna
+  vez y ahora no = "WhatsApp desconectado" (punto rojo y aviso en la hoja).
 - **Una tarjeta que cambia de grupo viaja** (`medir` + el `useLayoutEffect` de `panel.tsx`): toda lista de pedidos
   cambia por `poner`/`quitar`, que miden antes; un `setPedidos` suelto se queda sin animación.
-- **Sin Realtime todavía**: el panel vuelve a pedir los pedidos al volver a la pestaña.
 
 ## Comandos
 

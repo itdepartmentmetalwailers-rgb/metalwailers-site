@@ -38,6 +38,8 @@ export const MEDIOS = ['Transferencia', 'Efectivo', 'Otro'] as const;
 export type Etapa = { id: string; nombre: string; hecha: boolean; hechaEl: string | null };
 export type Pago = { id: string; monto: number; fecha: string; medio: string };
 export type Movimiento = { at: string; que: string };
+// Un comprobante que llegó por WhatsApp: no suma a lo cobrado hasta que alguien lo confirma.
+export type PagoPendiente = { id: string; monto: number; fecha: string; banco: string | null };
 
 export type Pedido = {
   id: string;
@@ -52,6 +54,7 @@ export type Pedido = {
   motivo: string | null;
   presupuesto: number | null;
   pagos: Pago[];
+  pagosPorConfirmar: PagoPendiente[];
   entrega: string | null;
   origen: 'manual' | 'whatsapp';
   historial: Movimiento[];
@@ -145,6 +148,14 @@ export function destrabar(p: Pedido, ahora: string): Pedido {
 
 export function anotarPago(p: Pedido, pago: Pago, ahora: string): Pedido {
   return { ...p, pagos: [...p.pagos, pago], historial: anotar(p, `Pago de ${plata(pago.monto)} (${pago.medio.toLowerCase()})`, ahora) };
+}
+
+export function resolverPagoPendiente(p: Pedido, pagoId: string, confirmar: boolean, ahora: string, nuevoId: () => string): Pedido {
+  const pendiente = p.pagosPorConfirmar.find((x) => x.id === pagoId);
+  if (!pendiente) return p;
+  const resto = p.pagosPorConfirmar.filter((x) => x.id !== pagoId);
+  if (!confirmar) return { ...p, pagosPorConfirmar: resto, historial: anotar(p, `Se descartó el comprobante de ${plata(pendiente.monto)}`, ahora) };
+  return anotarPago({ ...p, pagosPorConfirmar: resto }, { id: nuevoId(), monto: pendiente.monto, fecha: pendiente.fecha, medio: 'Transferencia' }, ahora);
 }
 
 export function quitarPago(p: Pedido, pagoId: string, ahora: string): Pedido {

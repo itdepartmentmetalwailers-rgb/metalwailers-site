@@ -19,6 +19,7 @@ function pedido(extra: Partial<Pedido> = {}): Pedido {
     motivo: null,
     presupuesto: 100000,
     pagos: [],
+    pagosPorConfirmar: [],
     entrega: null,
     origen: 'manual',
     historial: [],

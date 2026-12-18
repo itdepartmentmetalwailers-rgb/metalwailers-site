@@ -174,6 +174,36 @@ export function Frenar({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void 
 
 const ELEGIBLES: Estado[] = ['pendiente', 'en_proceso', 'frenado', 'terminado', 'entregado'];
 
+function Comprobantes({ pedido }: { pedido: Pedido }) {
+  const { resolverPago } = usePanel();
+  if (pedido.pagosPorConfirmar.length === 0) return null;
+  return (
+    <ul className="mt-3 divide-y divide-linea border-t border-linea">
+      {pedido.pagosPorConfirmar.map((x) => (
+        <li key={x.id} className="py-2.5">
+          <p className="text-[13px] font-semibold text-ambar">Comprobante por confirmar</p>
+          <p className="mt-0.5">
+            <span className="cifra font-semibold">{plata(x.monto)}</span>
+            <span className="text-[13px] text-tinta-3">
+              {' '}
+              · {fechaCorta(x.fecha)}
+              {x.banco ? ` · ${x.banco}` : ''}
+            </span>
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button className="boton boton-tinta flex-1" onClick={() => resolverPago(pedido, x.id, true)}>
+              Confirmar pago
+            </button>
+            <button className="boton flex-1" onClick={() => resolverPago(pedido, x.id, false)}>
+              No es
+            </button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void }) {
   const { aplicar, ahora, id } = usePanel();
   const [frenando, setFrenando] = useState(false);
@@ -270,6 +300,7 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
               No es un pedido
             </button>
           </div>
+          <Comprobantes pedido={pedido} />
         </div>
       ) : (
         <>
@@ -386,6 +417,8 @@ export function Detalle({ pedido, cerrar }: { pedido: Pedido; cerrar: () => void
           </div>
         </div>
 
+        <Comprobantes pedido={pedido} />
+
         {pedido.pagos.length > 0 && (
           <ul className="mt-3 divide-y divide-linea border-t border-linea">
             {pedido.pagos.map((x) => (
@@ -497,6 +530,7 @@ export function Nuevo({ cerrar }: { cerrar: () => void }) {
       motivo: null,
       presupuesto: aNumero(precio),
       pagos: pagoInicial ? [{ id: id(), monto: pagoInicial, fecha: hoy, medio: 'Transferencia' }] : [],
+      pagosPorConfirmar: [],
       entrega,
       origen: 'manual',
       historial: [{ at: t, que: 'Pedido cargado' }],

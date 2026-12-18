@@ -1,14 +1,18 @@
 'use client';
 
-import { Banknote, LayoutList, LogOut, Plus, Sun } from 'lucide-react';
+import { Banknote, House, LayoutList, LogOut, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { guardar, salir } from '@/app/acciones';
-import { armarHoy, type Pedido, type Tablero } from '@/lib/pedidos';
-import { Detalle, Nuevo } from './hoja';
-import { Cobros, Hoy, Pedidos } from './vistas';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { guardar, salir, whatsapp } from '@/app/acciones';
+import { NOMBRE_ESTADO, armarInicio, cambiarEstado, type Estado, type Pedido, type Tablero } from '@/lib/pedidos';
+import type { EstadoWa } from '@/lib/whatsapp';
+import { Detalle, Frenar, Nuevo } from './hoja';
+import { Cobros, Inicio, LogoWhatsApp, Pedidos } from './vistas';
+import { ConectarWhatsApp } from './whatsapp';
 
-type Vista = 'hoy' | 'pedidos' | 'cobros';
+type Vista = 'inicio' | 'pedidos' | 'cobros';
+type HojaAbierta = { tipo: 'pedido'; id: string } | { tipo: 'frenar'; id: string } | { tipo: 'nuevo' } | { tipo: 'whatsapp' };
+type Wa = { estado: EstadoWa; numero: string | null };
 type Aviso = { id: number; texto: string; deshacer?: () => void; dura: number };
 
 type Contexto = {
@@ -17,6 +21,9 @@ type Contexto = {
   tablero: Tablero;
   aplicar: (siguiente: Pedido, texto: string) => void;
   crear: (pedido: Pedido) => void;
+  mover: (id: string, estado: Estado) => void;
+  resaltado: string | null;
+  esNuevo: (p: Pedido) => boolean;
   abrir: (id: string) => void;
   nuevo: () => void;
   ir: (v: Vista) => void;
@@ -32,8 +39,8 @@ export function usePanel(): Contexto {
   return c;
 }
 
-const VISTAS: { id: Vista; nombre: string; Icono: typeof Sun }[] = [
-  { id: 'hoy', nombre: 'Hoy', Icono: Sun },
+const VISTAS: { id: Vista; nombre: string; Icono: typeof House }[] = [
+  { id: 'inicio', nombre: 'Inicio', Icono: House },
   { id: 'pedidos', nombre: 'Pedidos', Icono: LayoutList },
   { id: 'cobros', nombre: 'Cobros', Icono: Banknote },
 ];
@@ -41,11 +48,20 @@ const VISTAS: { id: Vista; nombre: string; Icono: typeof Sun }[] = [
 export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; demo: boolean }) {
   const router = useRouter();
   const [pedidos, setPedidos] = useState(inicial);
-  const [vista, setVista] = useState<Vista>('hoy');
-  const [hoja, setHoja] = useState<{ tipo: 'pedido'; id: string } | { tipo: 'nuevo' } | null>(null);
+  const [vista, setVista] = useState<Vista>('inicio');
+  const [hoja, setHoja] = useState<HojaAbierta | null>(null);
+  const [resaltado, setResaltado] = useState<string | null>(null);
+  const [vistos, setVistos] = useState<Set<string> | null>(null);
+  const [wa, setWa] = useState<Wa | null>(null);
   const [cerrando, setCerrando] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const cola = useRef(new Map<string, Promise<unknown>>());
+  const pendiente = useRef<string | null>(null);
+  const conocidos = useRef(new Set(inicial.map((p) => p.id)));
+  const hojaRef = useRef(false);
+  useEffect(() => {
+    hojaRef.current = hoja != null;
+  }, [hoja]);
   const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ref = useRef(pedidos);
   useEffect(() => {
@@ -75,9 +91,64 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
     reloj.current = setTimeout(() => setAviso((a) => (a?.id === id ? null : a)), dura);
   }, []);
 
-  const poner = useCallback((p: Pedido) => {
-    setPedidos((lista) => (lista.some((x) => x.id === p.id) ? lista.map((x) => (x.id === p.id ? p : x)) : [p, ...lista]));
+  // Una tarjeta que cambia de grupo viaja hasta su lugar nuevo: se mide dónde estaba cada una
+  // justo antes del cambio y, ya con el orden nuevo pintado, se la anima desde ahí.
+  const antes = useRef<Map<string, { x: number; y: number }> | null>(null);
+  const medir = useCallback(() => {
+    const m = new Map<string, { x: number; y: number }>();
+    document.querySelectorAll<HTMLElement>('[data-flip]').forEach((n) => {
+      if (!n.offsetParent) return;
+      n.getAnimations().forEach((a) => a.id === 'viaje' && a.cancel());
+      const r = n.getBoundingClientRect();
+      m.set(n.dataset.flip!, { x: r.left, y: r.top + window.scrollY });
+    });
+    antes.current = m;
   }, []);
+
+  useLayoutEffect(() => {
+    const previo = antes.current;
+    antes.current = null;
+    if (!previo || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll<HTMLElement>('[data-flip]').forEach((n) => {
+      if (!n.offsetParent) return;
+      const a = previo.get(n.dataset.flip!);
+      const r = n.getBoundingClientRect();
+      if (!a) {
+        n.animate([{ opacity: 0.01, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)', id: 'viaje' });
+        return;
+      }
+      const dx = a.x - r.left;
+      const dy = a.y - (r.top + window.scrollY);
+      if (Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+      const lejos = Math.abs(dx) + Math.abs(dy) > 120;
+      n.animate([{ transform: `translate(${dx}px, ${dy}px)`, zIndex: 5 }, { transform: 'none', zIndex: 5 }], { duration: lejos ? 620 : 420, easing: 'cubic-bezier(.22,1,.36,1)', id: 'viaje' });
+    });
+  }, [pedidos]);
+
+  const principal = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const t = setTimeout(() => principal.current?.setAttribute('data-asentado', ''), 900);
+    return () => clearTimeout(t);
+  }, [vista]);
+
+  const apagar = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resaltar = useCallback((id: string, llevar: boolean) => {
+    if (apagar.current) clearTimeout(apagar.current);
+    setResaltado(null);
+    requestAnimationFrame(() => {
+      setResaltado(id);
+      if (llevar) {
+        const nodo = [...document.querySelectorAll<HTMLElement>('[data-flip]')].find((n) => n.dataset.flip === id && n.offsetParent);
+        nodo?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    });
+    apagar.current = setTimeout(() => setResaltado(null), 2800);
+  }, []);
+
+  const poner = useCallback((p: Pedido) => {
+    medir();
+    setPedidos((lista) => (lista.some((x) => x.id === p.id) ? lista.map((x) => (x.id === p.id ? p : x)) : [p, ...lista]));
+  }, [medir]);
 
   // Los guardados de un mismo pedido salen en fila: si llegaran cruzados, ganaría el viejo.
   const mandar = useCallback(
@@ -107,21 +178,32 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
       poner(siguiente);
       mandar(siguiente, () => poner(previo));
       navigator.vibrate?.(8);
+      if (hojaRef.current) pendiente.current = siguiente.id;
+      else resaltar(siguiente.id, false);
       avisar(texto, () => {
         poner(previo);
         mandar(previo, () => poner(siguiente));
         avisar('Deshecho');
       });
     },
-    [avisar, mandar, poner],
+    [avisar, mandar, poner, resaltar],
   );
 
-  const quitar = useCallback((id: string) => setPedidos((lista) => lista.filter((x) => x.id !== id)), []);
+  const quitar = useCallback(
+    (id: string) => {
+      medir();
+      setPedidos((lista) => lista.filter((x) => x.id !== id));
+    },
+    [medir],
+  );
 
   const crear = useCallback(
     (pedido: Pedido) => {
       poner(pedido);
       mandar(pedido, () => quitar(pedido.id));
+      setVista('inicio');
+      pendiente.current = pedido.id;
+      conocidos.current.add(pedido.id);
       avisar('Pedido creado', () => {
         quitar(pedido.id);
         mandar({ ...pedido, archivado: true }, () => poner(pedido));
@@ -136,8 +218,11 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
     setTimeout(() => {
       setHoja(null);
       setCerrando(false);
+      const id = pendiente.current;
+      pendiente.current = null;
+      if (id) resaltar(id, true);
     }, 250);
-  }, []);
+  }, [resaltar]);
 
   // El "atrás" del celular cierra la hoja en vez de sacar a la persona del panel.
   const abrirHoja = useCallback((h: NonNullable<typeof hoja>) => {
@@ -167,7 +252,49 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
   }, [hoja, pedirCierre]);
 
   const vivos = useMemo(() => pedidos.filter((p) => !p.archivado), [pedidos]);
-  const tablero = useMemo(() => armarHoy(vivos, hoy), [vivos, hoy]);
+  const tablero = useMemo(() => armarInicio(vivos, hoy), [vivos, hoy]);
+
+  useEffect(() => {
+    let guardados: string[] = [];
+    try {
+      guardados = JSON.parse(localStorage.getItem('mw-vistos') ?? '[]');
+    } catch {}
+    const leidos = new Set(guardados);
+    queueMicrotask(() => setVistos(leidos));
+    whatsapp().then((r) => r.ok && setWa({ estado: r.estado, numero: r.numero }));
+  }, []);
+
+  const marcarVisto = useCallback((id: string) => {
+    setVistos((v) => {
+      if (!v || v.has(id)) return v;
+      const n = new Set(v).add(id);
+      try {
+        localStorage.setItem('mw-vistos', JSON.stringify([...n].slice(-300)));
+      } catch {}
+      return n;
+    });
+  }, []);
+
+  // Lo que cargó otra persona (o entró por WhatsApp) mientras el panel estaba abierto se anuncia.
+  useEffect(() => {
+    const llegaron = inicial.filter((p) => !conocidos.current.has(p.id));
+    conocidos.current = new Set(inicial.map((p) => p.id));
+    if (llegaron.length === 0) return;
+    avisar(llegaron.length === 1 ? `Pedido nuevo de ${llegaron[0].cliente}` : `${llegaron.length} pedidos nuevos`);
+    resaltar(llegaron[0].id, false);
+  }, [inicial, avisar, resaltar]);
+
+  const mover = useCallback(
+    (id: string, estado: Estado) => {
+      const p = ref.current.find((x) => x.id === id);
+      if (!p || p.estado === estado) return;
+      if (estado === 'frenado') abrirHoja({ tipo: 'frenar', id });
+      else aplicar(cambiarEstado(p, estado, new Date().toISOString()), `${p.cliente}: ${NOMBRE_ESTADO[estado].toLowerCase()}`);
+    },
+    [aplicar, abrirHoja],
+  );
+
+  const esNuevo = useCallback((p: Pedido) => vistos != null && !vistos.has(p.id) && Date.now() - Date.parse(p.creado) < 36 * 3600 * 1000, [vistos]);
 
   const valor = useMemo<Contexto>(
     () => ({
@@ -176,7 +303,13 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
       tablero,
       aplicar,
       crear,
-      abrir: (id) => abrirHoja({ tipo: 'pedido', id }),
+      mover,
+      resaltado,
+      esNuevo,
+      abrir: (id) => {
+        marcarVisto(id);
+        abrirHoja({ tipo: 'pedido', id });
+      },
       nuevo: () => abrirHoja({ tipo: 'nuevo' }),
       ir: (v) => {
         setVista(v);
@@ -185,11 +318,12 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
       ahora: () => new Date().toISOString(),
       id: () => crypto.randomUUID(),
     }),
-    [vivos, hoy, tablero, aplicar, crear, abrirHoja],
+    [vivos, hoy, tablero, aplicar, crear, mover, resaltado, esNuevo, marcarVisto, abrirHoja],
   );
 
-  const abierto = hoja?.tipo === 'pedido' ? vivos.find((p) => p.id === hoja.id) : null;
-  const cuentas: Record<Vista, number> = { hoy: tablero.paraHoy.length + tablero.porConfirmar.length, pedidos: 0, cobros: 0 };
+  const abierto = hoja?.tipo === 'pedido' || hoja?.tipo === 'frenar' ? vivos.find((p) => p.id === hoja.id) : null;
+  const cuentas: Record<Vista, number> = { inicio: tablero.atrasados.length + tablero.hoy.length + tablero.porConfirmar.length, pedidos: 0, cobros: 0 };
+  const abrirWa = () => abrirHoja({ tipo: 'whatsapp' });
 
   async function cerrarSesion() {
     await salir();
@@ -214,7 +348,12 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
             <Plus size={18} strokeWidth={2.4} />
             Nuevo pedido
           </button>
-          <button className="riel-item mt-auto" onClick={cerrarSesion}>
+          <button className="riel-item mt-auto" onClick={abrirWa}>
+            <LogoWhatsApp size={18} />
+            <span className="flex-1">{wa?.estado === 'conectado' ? 'WhatsApp conectado' : 'Conectar WhatsApp'}</span>
+            <span className="wa-punto" data-e={wa?.estado} />
+          </button>
+          <button className="riel-item" onClick={cerrarSesion}>
             <LogOut size={18} />
             Salir
           </button>
@@ -222,13 +361,19 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
 
         <header className="oscuro sticky top-0 z-30 flex h-14 items-center justify-between bg-negro pl-4 pr-1 text-white lg:hidden" style={{ paddingTop: 'env(safe-area-inset-top)', height: 'calc(56px + env(safe-area-inset-top))' }}>
           <Marca demo={demo} chica />
-          <button className="icono-boton" onClick={cerrarSesion} aria-label="Salir">
-            <LogOut size={18} />
-          </button>
+          <div className="flex items-center">
+            <button className="icono-boton relative" onClick={abrirWa} aria-label={wa?.estado === 'conectado' ? 'WhatsApp conectado' : 'Conectar WhatsApp'}>
+              <LogoWhatsApp size={20} />
+              <span className="wa-punto absolute right-2 top-2 ring-2 ring-negro" data-e={wa?.estado} />
+            </button>
+            <button className="icono-boton" onClick={cerrarSesion} aria-label="Salir">
+              <LogOut size={18} />
+            </button>
+          </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1180px] px-4 pb-32 pt-6 lg:px-10 lg:pb-16 lg:pt-10" key={vista}>
-          {vista === 'hoy' && <Hoy />}
+        <main ref={principal} className="mx-auto w-full max-w-[1180px] px-4 pb-32 pt-5 lg:px-10 lg:pb-16 lg:pt-9" key={vista}>
+          {vista === 'inicio' && <Inicio />}
           {vista === 'pedidos' && <Pedidos />}
           {vista === 'cobros' && <Cobros />}
         </main>
@@ -255,6 +400,8 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
           <div className="velo" onClick={pedirCierre} />
           {hoja.tipo === 'nuevo' && <Nuevo cerrar={pedirCierre} />}
           {hoja.tipo === 'pedido' && abierto && <Detalle pedido={abierto} cerrar={pedirCierre} />}
+          {hoja.tipo === 'frenar' && abierto && <Frenar pedido={abierto} cerrar={pedirCierre} />}
+          {hoja.tipo === 'whatsapp' && <ConectarWhatsApp cerrar={pedirCierre} inicial={wa} alCambiar={setWa} />}
         </div>
       )}
 
@@ -282,18 +429,5 @@ function Marca({ demo, chica }: { demo: boolean; chica?: boolean }) {
         <div className="text-[12px] text-white/55">{demo ? 'Pedidos · datos de prueba' : 'Pedidos'}</div>
       </div>
     </div>
-  );
-}
-
-export function Seccion({ titulo, cuenta, children, tono }: { titulo: string; cuenta?: number; children: ReactNode; tono?: 'oxido' | 'verde' | 'ambar' }) {
-  const color = tono === 'oxido' ? 'text-oxido' : tono === 'verde' ? 'text-verde' : tono === 'ambar' ? 'text-ambar' : 'text-tinta';
-  return (
-    <section>
-      <h2 className={`titulo mb-3 flex items-baseline gap-2 text-[19px] font-semibold ${color}`}>
-        {titulo}
-        {cuenta != null && <span className="cifra text-[15px] font-medium text-tinta-3">{cuenta}</span>}
-      </h2>
-      {children}
-    </section>
   );
 }

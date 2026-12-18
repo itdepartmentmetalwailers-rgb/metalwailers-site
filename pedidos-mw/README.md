@@ -7,8 +7,9 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
 |---|---|
 | Producción | Vercel `pedidos-mw` (team de manu-180), Root Directory `pedidos-mw`, dominio crm.metalwailers.com |
 | Base | Supabase `ktmbtpuhqqofdkisqseq` (la compartida de Fogoneros), tabla `mw_pedidos` |
-| Secretos | envkit `pedidos-mw`: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `MW_PEDIDOS_CLAVE`, `MW_PEDIDOS_SECRETO` |
-| Lógica | `src/lib/pedidos.ts` (estados, etapas, plata, qué va en Hoy), con tests |
+| Secretos | envkit `pedidos-mw`: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `MW_PEDIDOS_CLAVE`, `MW_PEDIDOS_SECRETO`, `MW_WA_URL`, `MW_WA_KEY`, `MW_WA_INSTANCIA` |
+| Lógica | `src/lib/pedidos.ts` (estados, etapas, plata, grupos del Inicio), con tests |
+| WhatsApp | `src/lib/whatsapp.ts` + `src/components/whatsapp.tsx`: instancia `metalwailers-santi` del wa-gateway |
 
 ## Lo que hay que saber antes de tocar
 
@@ -24,6 +25,17 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
   que guardó. Alcanza para una o dos personas; con WhatsApp y más gente cargando hay que pasar a cambios por campo.
 - **Tildar etapas mueve el estado**: la primera lo pasa a En proceso y la última a Terminado. Frenado nunca se
   destraba solo.
+- **Inicio agrupa por fecha de entrega** (`armarInicio`): Atrasados, Para hoy, Para mañana, Más adelante, Sin fecha, y
+  aparte Frenados, Listos para entregar y Entregados sin cobrar. Un pedido cae en un solo grupo y el título vale para
+  todos los de adentro (antes "Para hoy" mezclaba lo de mañana y Manuel lo marcó). En pantalla `pendiente` se llama
+  "Sin empezar" y `terminado` "Listo": los ids de la base no cambiaron.
+- **La foto de la tarjeta es la del proceso que sigue** (`fotoDe`), de `public/procesos/<id>.webp`: son las fotos de
+  la web (`assets/images/` de la raíz) pasadas a 320 px. Un trabajo nuevo en `TRABAJOS` necesita su foto ahí.
+- **WhatsApp sólo escucha**: `whatsapp.ts` no tiene función de envío y no se le agrega. La clave `MW_WA_KEY` sólo
+  tiene alcance sobre `metalwailers-santi`. Se vincula por QR o, desde el mismo celular, con el código de 8 letras.
+  Todavía nadie lee los mensajes: falta el webhook y la detección de pedidos (`docs/DEFINICION.md` § Cómo entra un pedido).
+- **Una tarjeta que cambia de grupo viaja** (`medir` + el `useLayoutEffect` de `panel.tsx`): toda lista de pedidos
+  cambia por `poner`/`quitar`, que miden antes; un `setPedidos` suelto se queda sin animación.
 - **Sin Realtime todavía**: el panel vuelve a pedir los pedidos al volver a la pestaña.
 
 ## Comandos

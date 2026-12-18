@@ -2,11 +2,11 @@ export const ESTADOS = ['por_confirmar', 'pendiente', 'en_proceso', 'frenado', '
 export type Estado = (typeof ESTADOS)[number];
 
 export const NOMBRE_ESTADO: Record<Estado, string> = {
-  por_confirmar: 'Por confirmar',
-  pendiente: 'Pendiente',
+  por_confirmar: 'A confirmar',
+  pendiente: 'Sin empezar',
   en_proceso: 'En proceso',
   frenado: 'Frenado',
-  terminado: 'Terminado',
+  terminado: 'Listo',
   entregado: 'Entregado',
 };
 
@@ -58,6 +58,17 @@ export type Pedido = {
   archivado: boolean;
   creado: string;
 };
+
+export function fotoTrabajo(id: string): string | null {
+  return IDS_TRABAJO.includes(id) ? `/procesos/${id}.webp` : null;
+}
+
+// La foto de la tarjeta es la del proceso que sigue: es lo que hay que hacer ahora.
+export function fotoDe(p: Pick<Pedido, 'etapas' | 'tipos'>): { src: string; nombre: string } | null {
+  const sigue = p.etapas.find((e) => !e.hecha && TRABAJOS.some((t) => t.nombre === e.nombre));
+  const trabajo = (sigue && TRABAJOS.find((t) => t.nombre === sigue.nombre)) ?? TRABAJOS.find((t) => t.id === ordenarTipos(p.tipos).at(-1));
+  return trabajo ? { src: `/procesos/${trabajo.id}.webp`, nombre: trabajo.nombre } : null;
+}
 
 export function nombreTrabajo(id: string): string {
   return TRABAJOS.find((t) => t.id === id)?.nombre ?? id;
@@ -169,38 +180,48 @@ export function fechaCorta(fecha: string): string {
   return `${DIA[d.getUTCDay()]} ${d.getUTCDate()} ${MES[d.getUTCMonth()]}`;
 }
 
-export type Plazo = { texto: string; tono: 'tarde' | 'hoy' | 'normal' };
+export type Cuando = { texto: string; tono: 'tarde' | 'hoy' | 'normal' | 'vacio' };
 
-export function plazo(entrega: string | null, hoy: string): Plazo | null {
-  if (!entrega) return null;
+export function cuando(entrega: string | null, hoy: string): Cuando {
+  if (!entrega) return { texto: 'Sin fecha', tono: 'vacio' };
   const d = diasEntre(hoy, entrega);
   if (d < 0) return { texto: d === -1 ? 'Era para ayer' : `Atrasado ${-d} días`, tono: 'tarde' };
-  if (d === 0) return { texto: 'Para hoy', tono: 'hoy' };
-  if (d === 1) return { texto: 'Para mañana', tono: 'normal' };
-  return { texto: `Para el ${fechaCorta(entrega)}`, tono: 'normal' };
+  if (d === 0) return { texto: 'Hoy', tono: 'hoy' };
+  if (d === 1) return { texto: 'Mañana', tono: 'normal' };
+  return { texto: fechaCorta(entrega), tono: 'normal' };
 }
 
 export type Tablero = {
   porConfirmar: Pedido[];
-  paraHoy: Pedido[];
+  atrasados: Pedido[];
+  hoy: Pedido[];
+  manana: Pedido[];
+  despues: Pedido[];
+  sinFecha: Pedido[];
   frenados: Pedido[];
   listos: Pedido[];
-  despues: Pedido[];
+  sinCobrar: Pedido[];
   aCobrar: number;
 };
 
-const porEntrega = (a: Pedido, b: Pedido) => (a.entrega ?? '9999').localeCompare(b.entrega ?? '9999') || a.creado.localeCompare(b.creado);
+const porNombre = (a: Pedido, b: Pedido) => a.cliente.localeCompare(b.cliente, 'es', { sensitivity: 'base' });
+export const porEntrega = (a: Pedido, b: Pedido) => (a.entrega ?? '9999').localeCompare(b.entrega ?? '9999') || porNombre(a, b);
 
-export function armarHoy(pedidos: Pedido[], hoy: string): Tablero {
+// Cada pedido cae en un solo grupo y el título del grupo dice la verdad de todos los que tiene adentro.
+export function armarInicio(pedidos: Pedido[], hoy: string): Tablero {
   const vivos = pedidos.filter((p) => !p.archivado);
-  const abiertos = vivos.filter((p) => p.estado === 'pendiente' || p.estado === 'en_proceso');
-  const esDeHoy = (p: Pedido) => p.estado === 'en_proceso' || (p.entrega != null && p.entrega <= hoy);
+  const abiertos = vivos.filter((p) => p.estado === 'pendiente' || p.estado === 'en_proceso').sort(porEntrega);
+  const manana = sumarDias(hoy, 1);
   return {
     porConfirmar: vivos.filter((p) => p.estado === 'por_confirmar').sort((a, b) => b.creado.localeCompare(a.creado)),
-    paraHoy: abiertos.filter(esDeHoy).sort(porEntrega),
-    frenados: vivos.filter((p) => p.estado === 'frenado').sort(porEntrega),
-    listos: vivos.filter((p) => p.estado === 'terminado' || (p.estado === 'entregado' && (saldo(p) ?? 0) > 0)).sort(porEntrega),
-    despues: abiertos.filter((p) => !esDeHoy(p)).sort(porEntrega),
+    atrasados: abiertos.filter((p) => p.entrega != null && p.entrega < hoy),
+    hoy: abiertos.filter((p) => p.entrega === hoy),
+    manana: abiertos.filter((p) => p.entrega === manana),
+    despues: abiertos.filter((p) => p.entrega != null && p.entrega > manana),
+    sinFecha: abiertos.filter((p) => p.entrega == null),
+    frenados: vivos.filter((p) => p.estado === 'frenado').sort((a, b) => (a.motivo ?? '').localeCompare(b.motivo ?? '', 'es') || porNombre(a, b)),
+    listos: vivos.filter((p) => p.estado === 'terminado').sort(porEntrega),
+    sinCobrar: vivos.filter((p) => p.estado === 'entregado' && (saldo(p) ?? 0) > 0).sort(porNombre),
     aCobrar: vivos.filter((p) => p.estado !== 'por_confirmar').reduce((s, p) => s + (saldo(p) ?? 0), 0),
   };
 }

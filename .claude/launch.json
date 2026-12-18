@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "pedidos-mw",
+      "runtimeExecutable": "envkit",
+      "runtimeArgs": ["run", "-p", "pedidos-mw", "--no-global", "--only", "NEXT_PUBLIC_SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY", "--", "node", "pedidos-mw/scripts/dev-local.mjs"],
+      "port": 3210
+    }
+  ]
+}

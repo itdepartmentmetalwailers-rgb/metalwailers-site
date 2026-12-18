@@ -24,6 +24,12 @@ const cad = (x: unknown): string => (typeof x === 'string' ? x : '');
 const SOBRES = ['ephemeralMessage', 'viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension', 'documentWithCaptionMessage'];
 const digitos = (jid: string) => jid.split('@')[0].split(':')[0].replace(/\D/g, '');
 
+// WhatsApp usa para un mismo celular argentino 54 + área + número o 549 + ...: se guarda siempre con el 9,
+// así la lista de excluidos y el chat de un pedido coinciden pase lo que pase.
+export function claveChat(d: string): string {
+  return /^54(?!9)\d{9,11}$/.test(d) ? `549${d.slice(2)}` : d;
+}
+
 function desenvolver(m: Obj): Obj {
   let actual = m;
   for (let i = 0; i < 4; i++) {
@@ -67,15 +73,17 @@ export function leerMensaje(data: unknown, ahora: Date = new Date()): Entrante |
     if (alt) real = alt;
   }
   const esTelefono = real.endsWith('@s.whatsapp.net');
-  const chat = esTelefono ? digitos(real) : `lid:${digitos(real)}`;
-  if (chat === '' || chat === 'lid:') return vacio;
+  // Un LID sin su teléfono no se puede cotejar con los excluidos ni sirve para el panel: se ignora.
+  if (!esTelefono) return vacio;
+  const chat = claveChat(digitos(real));
+  if (chat === '') return vacio;
 
   const m = desenvolver(obj(d.message));
   const ts = segundos(d.messageTimestamp);
   const base = {
     ...vacio,
     chat,
-    telefono: esTelefono ? digitos(real) : '',
+    telefono: chat,
     nombre: key.fromMe === true ? '' : cad(d.pushName).trim(),
     at: ts > 0 ? new Date(ts * 1000).toISOString() : ahora.toISOString(),
   };
@@ -92,6 +100,18 @@ export function leerMensaje(data: unknown, ahora: Date = new Date()): Entrante |
   const video = obj(m.videoMessage);
   if (m.videoMessage && cad(video.caption).trim()) return { ...base, tipo: 'texto', texto: `[video] ${cad(video.caption).trim()}` };
   return base;
+}
+
+// Lo que Santi tipea para excluir a alguien ("11 6291-3437", "+54 9 11 ...") termina en la misma clave que usa el chat.
+export function claveDeTexto(texto: string): string | null {
+  const t = texto.trim();
+  const internacional = t.startsWith('+') || t.startsWith('00');
+  const d = t.replace(/\D/g, '').replace(/^00/, '');
+  if (d.length < 8) return null;
+  if (d.startsWith('54') && (internacional || d.length >= 12)) return claveChat(d);
+  if (internacional) return d;
+  const local = d.replace(/^0/, '').replace(/^(11|\d{3,4})15(?=\d{6,8}$)/, '$1');
+  return `549${local}`;
 }
 
 export type Contexto = { bloqueado: boolean; abierto: boolean };

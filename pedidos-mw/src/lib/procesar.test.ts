@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { esSaludoVacio, leerMensaje, leerRespuestaIA, prefiltro, type CambiosWa, type Clasificacion, type MensajeWa, type NuevoWa, type PedidoWa } from './entrada';
+import { claveDeTexto, esSaludoVacio, leerMensaje, leerRespuestaIA, prefiltro, type CambiosWa, type Clasificacion, type MensajeWa, type NuevoWa, type PedidoWa } from './entrada';
 import { procesar, type Almacen, type Deps, type Pregunta } from './procesar';
 import { resolverPagoPendiente, type Pedido } from './pedidos';
 
@@ -80,11 +80,18 @@ describe('lectura del mensaje', () => {
     expect(leerMensaje(upsert('P', '', { message: { protocolMessage: {} } }).data)!.tipo).toBe('ignorar');
   });
 
-  it('resuelve un LID con el teléfono real y, si no lo hay, lo guarda como lid', () => {
+  it('un celular argentino queda con la misma clave con o sin el 9 y como lo tipee Santi', () => {
+    expect(leerMensaje(upsert('N1', 'hola', { jid: '541155550101@s.whatsapp.net' }).data)!.chat).toBe('5491155550101');
+    for (const t of ['11 5555-0101', '+54 9 11 5555-0101', '54 11 5555 0101', '011 15 5555-0101']) expect(claveDeTexto(t), t).toBe('5491155550101');
+    expect(claveDeTexto('+1 415 555 2671')).toBe('14155552671');
+    expect(claveDeTexto('123')).toBeNull();
+  });
+
+  it('resuelve un LID con el teléfono real y, si no lo hay, lo ignora', () => {
     const con = { ...upsert('L', 'hola').data, key: { id: 'L', remoteJid: '1234@lid', remoteJidAlt: CLIENTE, fromMe: false } };
     expect(leerMensaje(con)!.chat).toBe('5491155550101');
     const sin = { ...upsert('L2', 'hola').data, key: { id: 'L2', remoteJid: '1234@lid', fromMe: false } };
-    expect(leerMensaje(sin)).toMatchObject({ chat: 'lid:1234', telefono: '' });
+    expect(leerMensaje(sin)!.tipo).toBe('ignorar');
   });
 
   it('entiende imagen con epígrafe, documento y audio, también dentro de un sobre', () => {

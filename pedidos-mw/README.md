@@ -6,7 +6,7 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
 | Cosa | Dónde |
 |---|---|
 | Producción | Vercel `pedidos-mw` (team de manu-180), Root Directory `pedidos-mw`, dominio crm.metalwailers.com |
-| Base | Supabase `ktmbtpuhqqofdkisqseq` (la compartida de Fogoneros), tabla `mw_pedidos` |
+| Base | Supabase `puupsvbfpugcuqpcfnam` ("Metalwailers", plan Free, la misma de Fogoneros; desde el 19/12/2026), tablas `mw_*`. En `ktmbtpuhqqofdkisqseq` quedan las viejas como respaldo: nadie las usa |
 | Secretos | envkit `pedidos-mw`: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `MW_PEDIDOS_CLAVE`, `MW_PEDIDOS_SECRETO`, `MW_WA_URL`, `MW_WA_KEY`, `MW_WA_INSTANCIA`, `MW_WA_WEBHOOK_TOKEN`, `ANTHROPIC_API_KEY` (la del viejito, la misma de Fogoneros: `ANTHROPIC_API_KEY_METALWAILERS_PERSONAL` quedó sin saldo) |
 | Lógica | `src/lib/pedidos.ts` (estados, etapas, plata, grupos del Inicio), con tests |
 | WhatsApp | `src/lib/whatsapp.ts` + `src/components/whatsapp.tsx`: instancia `metalwailers-santi` del wa-gateway |
@@ -16,8 +16,8 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
 - **Acceso**: una sola clave que Manuel pasa a Santi (`MW_PEDIDOS_CLAVE`, la define Manuel; el valor no va en el repo) que deja una cookie firmada. El link que se comparte es
   `https://crm.metalwailers.com/entrar#<clave>`: va después del `#` para que no llegue al servidor ni a los logs.
   Los usuarios por persona de la definición todavía no están.
-- **La tabla no tiene policies**: sólo entra el servidor con la service role. El proyecto de Supabase lo comparten
-  otras apps con signups abiertos, así que nunca un `using (true)` ni un grant a `anon` o `authenticated`.
+- **La tabla no tiene policies**: sólo entra el servidor con la service role. El proyecto de Supabase lo comparte
+  Fogoneros, que tiene usuarios propios, así que nunca un `using (true)` ni un grant a `anon` o `authenticated`.
 - **Datos de prueba**: filas con `es_demo = true`. `envkit run -- node scripts/demo.mjs` las vuelve a sembrar y
   `--borrar` las saca; nunca toca lo cargado de verdad. Sus fechas se corren solas al día de hoy al abrir el panel
   (`demoAlDia` en `src/lib/base.ts`).

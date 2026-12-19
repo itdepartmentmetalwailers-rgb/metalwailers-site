@@ -121,7 +121,7 @@ Es su teléfono personal: ahí están su familia, sus amigos y Fogoneros. Regla 
 
 | Tema | Decisión | Por qué |
 |---|---|---|
-| Base | Supabase `ktmbtpuhqqofdkisqseq` (la de Fogoneros), tablas con prefijo `mw_`, acceso por `mw_es_equipo()` | No hay cupo de proyectos gratis (ver memoria de Fogoneros). Prefijo y función propios = cero cruce con `fg_*` |
+| Base | Supabase `puupsvbfpugcuqpcfnam` (la de Fogoneros, plan Free), tablas con prefijo `mw_`, acceso por `mw_es_equipo()` | No hay cupo de proyectos gratis (ver memoria de Fogoneros). Prefijo y función propios = cero cruce con `fg_*` |
 | Panel | Next.js aparte en `pedidos-mw/`, proyecto Vercel propio, dominio `pedidos.metalwailers.com` (*a confirmar*) | "No mezclarlo" con Fogoneros. Se reusan piezas (captura, adjuntos, login) copiando, no compartiendo pantallas |
 | WhatsApp | Instancia nueva en el `wa-gateway`, mismo webhook con token propio | Ya probado con Fogoneros (QR y pairing code) |
 | IA | Haiku para clasificar y resumir; Sonnet sólo para leer comprobantes si Haiku falla | Cientos de mensajes personales por día: tiene que ser barato |

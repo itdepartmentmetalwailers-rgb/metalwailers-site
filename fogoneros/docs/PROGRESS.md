@@ -1,5 +1,9 @@
 # Progreso
 
+## 2026-12-19: base propia en Supabase, gratis
+
+La base se mudó de `ktmbtpuhqqofdkisqseq` a `puupsvbfpugcuqpcfnam` (plan Free, Manuel no quiere pagarla). El bucket pesaba 1.631 MB y el plan da 1 GB: casi todo era el mismo video guardado de nuevo en cada reenvío de Claudia. Sin repetidos quedó en 660 MB, y ahora cada archivo se guarda una vez y lo viejo se limpia solo. Las `fg_*` viejas quedan sin tocar hasta que Manuel dé el OK para borrarlas.
+
 ## 2026-12-17: venta sugerida, reseña de Google y ventas en Campaña
 
 El bot avisa en el chat del panel cuando una charla parece vendida y pide marcarla (en la eval con charlas reales encontró 5 ventas sin marcar). Al terminar bien una charla manda una vez el link para dejar una reseña en el perfil de Google, que ya existía (5,0, 47 reseñas). Campaña suma Ventas: costo de anuncios por venta, días que más se vendió contra el resto y de qué anuncio salió cada venta. Al 17/12: 19 ventas marcadas, 9 del anuncio "5 cosas antes de comprar" y ninguna de los sketches (chinos, Papá Noel).

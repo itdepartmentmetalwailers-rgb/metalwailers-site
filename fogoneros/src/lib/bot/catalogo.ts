@@ -1,10 +1,10 @@
 import 'server-only';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { enviarMediaDelBot, enviarTextoDelBot } from '@/lib/enviar';
-import { BUCKET, type Chat } from '@/lib/tipos';
+import { firmarMaterial } from '@/lib/firmas';
+import type { Chat } from '@/lib/tipos';
 import { LINKS_DE_COMPRA } from './modo';
 
-const VIDA_URL_SEGUNDOS = 15 * 60;
 const DELAY_MEDIA_MS = 1200;
 
 export type Medio = { tipo: 'imagen' | 'video'; path: string; mime: string; orden: number };
@@ -46,9 +46,9 @@ export async function reclamar(chatId: string, clave: string): Promise<boolean> 
 }
 
 export async function urlFirmada(path: string): Promise<string> {
-  const { data, error } = await supabaseAdmin().storage.from(BUCKET).createSignedUrl(path, VIDA_URL_SEGUNDOS);
-  if (error || !data?.signedUrl) throw new Error(`No pude firmar ${path}`);
-  return data.signedUrl;
+  const url = await firmarMaterial(path);
+  if (!url) throw new Error(`No pude firmar ${path}`);
+  return url;
 }
 
 // Cada envío tarda ~5 s en el gateway: con dos productos se recorta a ficha, una foto y

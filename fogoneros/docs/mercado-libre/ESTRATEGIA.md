@@ -101,7 +101,7 @@ En las de 3 y 6 cuotas, a Santi le queda el efectivo (redondeado para arriba a 5
 tres: con el peor caso da **650.600 / 724.800 / 770.300**. Tampoco cuenta la publicidad, que se
 paga aparte, ni el flete en ventas con retiro (ahí sobran 40.000).
 
-- Antes de cambiar un precio, releer `fg_contexto` (base `ktmbtpuhqqofdkisqseq`): manda la base.
+- Antes de cambiar un precio, releer `fg_contexto` (base `puupsvbfpugcuqpcfnam`): manda la base.
 - Nunca el precio de efectivo ni "por afuera sale menos": Mercado Libre sanciona.
 - Sin descuentos ni ofertas el primer mes. Si a los 15 días un combo tiene más de 300 visitas y 0
   ventas, se prueba 5% de descuento **sólo en ese** (deja el efectivo menos ~4%).

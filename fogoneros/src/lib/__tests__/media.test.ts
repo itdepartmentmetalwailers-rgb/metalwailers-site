@@ -50,6 +50,18 @@ describe('procesarMedia', () => {
     expect(f).toMatchObject({ media_mime: 'text/html', estado: 'ok' });
   });
 
+  it('el mismo archivo en dos mensajes ocupa una sola ruta', async () => {
+    const [a, b] = [fila(), fila()];
+    await procesarMedia(destino(a), origen);
+    await procesarMedia(destino(b), origen);
+    expect(a.media_path).toMatch(/^media\/[0-9a-f]{64}$/);
+    expect(b.media_path).toBe(a.media_path);
+    h.bajarMedia.mockResolvedValue({ base64: 'QUJD', mimetype: 'audio/ogg' });
+    const c = fila();
+    await procesarMedia(destino(c), origen);
+    expect(c.media_path).not.toBe(a.media_path);
+  });
+
   it('un audio de más de 16 MB no va a Groq y le avisa a Claudia', async () => {
     const f = fila();
     h.bajarMedia.mockResolvedValue({ base64: Buffer.alloc(16 * 1024 * 1024 + 1).toString('base64'), mimetype: 'audio/ogg' });

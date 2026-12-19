@@ -103,6 +103,7 @@ export type Mensaje = {
   media_path: string | null;
   media_mime: string | null;
   media_nombre: string | null;
+  media_vencida_at?: string | null;
   estado: EstadoMensaje;
   error: string | null;
   borrado_at: string | null;

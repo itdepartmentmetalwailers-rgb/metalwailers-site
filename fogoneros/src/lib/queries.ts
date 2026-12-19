@@ -1,6 +1,7 @@
 import 'server-only';
 import { supabaseServidor } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { esMaterial, firmarMaterial } from '@/lib/firmas';
 import type { Aporte, Estado, FilaDia } from '@/lib/pauta/resumen';
 import { hoyAR, ventana, type Rango } from '@/lib/periodo';
 import type { VentaMarcada } from '@/lib/pauta/ventas';
@@ -11,7 +12,7 @@ export const POR_PAGINA_MENSAJES = 60;
 const VIDA_URL_SEGUNDOS = 900;
 
 const COL_CHAT = 'id,telefono,nombre,bot_activo,atencion,atencion_motivo,no_leidos,ultimo_at,ultimo_preview,ultimo_autor,etiqueta,etiquetas,origen,desde_web,interes,interes_motivo,venta_at,venta_monto,venta_por,venta_el,venta_sugerida_at,venta_sugerida_motivo,venta_sugerida_no_at,perdido_motivo,perdido_at,retomar_el,retomar_nota';
-const COL_MENSAJE = 'id,chat_id,autor,tipo,texto,transcripcion,media_path,media_mime,media_nombre,estado,borrado_at,creado';
+const COL_MENSAJE = 'id,chat_id,autor,tipo,texto,transcripcion,media_path,media_mime,media_nombre,media_vencida_at,estado,borrado_at,creado';
 const COL_NOTA = 'id,mensaje_id,chat_id,respuesta,por_que,como,activa,autor,creado';
 const COL_CONFIG = 'id,bot_activo,saludo,audio_path,audio_mime,audio_nombre,wa_estado,wa_numero';
 
@@ -21,7 +22,7 @@ export type ChatVista = Pick<
 >;
 export type MensajeVista = Pick<
   Mensaje,
-  'id' | 'chat_id' | 'autor' | 'tipo' | 'texto' | 'transcripcion' | 'media_path' | 'media_mime' | 'media_nombre' | 'estado' | 'borrado_at' | 'creado'
+  'id' | 'chat_id' | 'autor' | 'tipo' | 'texto' | 'transcripcion' | 'media_path' | 'media_mime' | 'media_nombre' | 'media_vencida_at' | 'estado' | 'borrado_at' | 'creado'
 >;
 export type NotaVista = Pick<Nota, 'id' | 'mensaje_id' | 'chat_id' | 'respuesta' | 'por_que' | 'como' | 'activa' | 'autor' | 'creado'>;
 export type ConfigVista = Pick<
@@ -106,11 +107,20 @@ export async function leerNotasDelChat(chatId: string) {
 export async function firmarRutas(rutas: (string | null | undefined)[], opciones?: { descarga: boolean }): Promise<UrlsFirmadas> {
   const unicas = [...new Set(rutas.filter((r): r is string => Boolean(r)))];
   if (unicas.length === 0) return {};
+  const urls: UrlsFirmadas = {};
+  const material = opciones?.descarga ? [] : unicas.filter(esMaterial);
+  const propias = unicas.filter((r) => !material.includes(r));
+  await Promise.all(
+    material.map(async (ruta) => {
+      const url = await firmarMaterial(ruta);
+      if (url) urls[ruta] = url;
+    }),
+  );
+  if (propias.length === 0) return urls;
   const { data, error } = await supabaseAdmin()
     .storage.from(BUCKET)
-    .createSignedUrls(unicas, VIDA_URL_SEGUNDOS, opciones?.descarga ? { download: true } : undefined);
-  if (error || !data) return {};
-  const urls: UrlsFirmadas = {};
+    .createSignedUrls(propias, VIDA_URL_SEGUNDOS, opciones?.descarga ? { download: true } : undefined);
+  if (error || !data) return urls;
   for (const f of data) if (f.path && f.signedUrl) urls[f.path] = f.signedUrl;
   return urls;
 }

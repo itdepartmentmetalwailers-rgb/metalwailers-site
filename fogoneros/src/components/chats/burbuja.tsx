@@ -165,6 +165,7 @@ function Medio({ mensaje: m, url, onRenovar }: { mensaje: MensajeLocal; url?: st
   const nombres = { audio: 'El audio', imagen: 'La foto', video: 'El video', documento: 'El archivo', sticker: 'El sticker' };
   const nombre = nombres[m.tipo as keyof typeof nombres];
   if (!nombre) return <p className="text-tinta-2">Este mensaje no se puede ver acá.</p>;
+  if (m.media_vencida_at && !m.media_path) return <p className="text-tinta-2">{nombre} es de hace tiempo y ya no se guarda acá. Fijate en el WhatsApp del teléfono.</p>;
   if (roto || !url) {
     if (!m.media_path || roto) return <p className="text-tinta-2">{nombre} no se pudo cargar.</p>;
     return <div className="esqueleto h-11 w-56 max-w-full" />;

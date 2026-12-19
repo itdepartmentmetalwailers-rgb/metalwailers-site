@@ -1,4 +1,5 @@
 import 'server-only';
+import { createHash } from 'node:crypto';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { BUCKET, type TipoMensaje } from '@/lib/tipos';
 import type { MensajeEntrante } from '@/lib/bot/parseo';
@@ -40,6 +41,12 @@ export function tipoParaBucket(mime: string): string {
   return SERVIBLES.has(base) ? base : 'application/octet-stream';
 }
 
+// El nombre es la huella del contenido: el mismo video reenviado a 20 clientes ocupa una sola vez.
+// Por eso un archivo puede ser de varios mensajes, y sólo lo borra `fg_vencer_medios`.
+export function rutaPorContenido(contenido: Buffer): string {
+  return `media/${createHash('sha256').update(contenido).digest('hex')}`;
+}
+
 type Destino = { id: string; chat_id: string; tipo: TipoMensaje };
 type Origen = Pick<MensajeEntrante, 'crudo' | 'texto' | 'mime' | 'nombreArchivo' | 'tamano'>;
 
@@ -75,7 +82,8 @@ export async function procesarMedia(destino: Destino, origen: Origen, timeoutMs?
 
     const contenido = Buffer.from(bajado.base64, 'base64');
     const mime = bajado.mimetype ?? origen.mime ?? 'application/octet-stream';
-    const path = `media/${destino.chat_id}/${destino.id}`;
+    const path = rutaPorContenido(contenido);
+    // upsert también cuando ya existe: renueva la fecha y la limpieza no lo borra entre la subida y el update.
     const { error: errorSubida } = await db.storage.from(BUCKET).upload(path, contenido, { contentType: tipoParaBucket(mime), upsert: true });
     if (errorSubida) throw new Error(`Falló la subida al bucket: ${errorSubida.name}`);
 

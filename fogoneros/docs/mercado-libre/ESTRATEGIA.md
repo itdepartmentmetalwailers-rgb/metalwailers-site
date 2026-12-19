@@ -321,6 +321,25 @@ Otros hallazgos al entrar a cada una: **garantía cargada "1 mes"** (hay que pas
 3 o 4 fotos por publicación, disponibilidad "1 día", y Mercado Libre pide en todas: video, quitar
 el tiempo de disponibilidad, una promoción y cuotas (la promoción no se hace; las cuotas, ver decisión 1).
 
+## Estado al 19/12 (manda sobre los estados anteriores)
+
+- **Campaña: sigue pausada.** La automática (349767033) muestra ahora 1 venta atribuida de 686.500: es la de Evelyn, en la
+  publicación armada a pedido para ella. No es una señal de que la publicidad funcione: sin esa venta, son 718 clics y 0 ventas en 30 días.
+- **Condiciones de la decisión 4:** videos ✅ (los 5 activos publicados), precios ✅, fotos con lo que hay. Faltan el envío de zona
+  (Flex sin activar) y las preguntas: **16 sin responder**, 14 son por envío o plazo; tiempo de respuesta 4 días. Pagar clics así
+  es repetir lo de antes. Orden: responder las 16, activar Flex con los +40.000, y ahí crear **"Fogoneros · principales"**
+  (3.500 por día), no reactivar la automática.
+- **Plazo, según Santi (16/12 20:13):** si compran a la mañana "por lo general" se entrega a la tarde, pero él pondría al otro día
+  o 2 a 3 días. Flex promete el mismo día: no activarlo sin que lo confirme. **Peso y medidas los tiene Claudia.**
+- **Evelyn compró el 17/12** (venta 2000020286023426). Revertido el 19/12: activa la original #1859727432 a 622.800, pausada
+  #4333104760. La descripción es **compartida** entre las dos: seguía prometiendo "Río Negro: envío por Andreani incluido" y se
+  volvió a la de siempre.
+- **Colaboradores:** ya existen tres: "VENTAS FOGONEROS MW" (fogonerosmwoficial@gmail.com, rol Ventas), Lucas PIANT
+  (PUBLICISTA) y Anto Santero (ANTO). Si Claudia usa ese mail, no hace falta invitarla, sólo revisar los permisos del rol.
+  Invitar a alguien nuevo pide la verificación de Santi.
+- **Aviso a Manuel:** tarea programada `guardia-mercado-libre-fogoneros` (cada hora de 9 a 22), lee la cuenta por el Edge de la
+  notebook y avisa por `apex-bot`. Sólo lee. Necesita la notebook prendida.
+
 ## Estado de la ejecución (dónde retomar)
 
 Última actualización: 12/12/2026 ~03:15. Si sos otra sesión: arrancá acá.
@@ -587,6 +606,7 @@ Cómo se construye (para la sesión que lo haga; skill `supabase`, `claude-api`,
 | 12/12 | Resumen para Santi publicado (artefacto de arriba) con dos imágenes de lo que falta. Video del Carretón 120 ya publicado; 4 en revisión y 4 en espera. Manuel: la publicidad no espera los videos. En la web, el precio de 3 cuotas de cada combo es igual al de Mercado Libre |
 | 16/12 | Santi pidió envío gratis en 40 km de Benavídez con 50.000 a 60.000 sumados al precio. Cuenta revisada, Flex disponible sin activar. **No se cambió nada** |
 | 16/12 | **Pausada la campaña automática** (seguía activa, nadie la había tocado en 30 días). Publicación temporal para Evelyn. Santi definió 40.000 de envío en la zona con Gus |
+| 19/12 | Evelyn compró: vuelta a la publicación original del Full 80 y descripción corregida. Aviso por hora a Manuel. La campaña sigue pausada hasta responder las preguntas y tener el envío de zona |
 
 ## Para Santi (versión corta, la manda Manuel)
 

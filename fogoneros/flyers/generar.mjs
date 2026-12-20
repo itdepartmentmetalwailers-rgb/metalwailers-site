@@ -101,19 +101,21 @@ function guia() {
 // en efectivo, sin "desde" (Santi, 06/12): si cambian, van acá.
 const CABEZA = `<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Manrope:wght@400;500;600;700;800&display=block" rel="stylesheet">`;
 
+// El Clásico no trae estaca: este flyer no la muestra ni la nombra (Clau, 20/12; deshace lo del 15/12).
+// `rec/patas-*` son los `full-*` sin la estaca.
 function bienvenidaPatas() {
-  const ms = [['clasico-60', 60, 6, 295000], ['clasico-80', 80, 10, 436000], ['clasico-100', 100, 15, 565000], ['clasico-120', 120, 25, 760000]];
+  const ms = [['patas-60', 60, 6, 295000], ['patas-80', 80, 10, 436000], ['patas-100', 100, 15, 565000], ['patas-120', 120, 25, 760000]];
   const virtudes = [['3,2', 'mm', 'Chapa gruesa en todo el fogonero'], ['650°', '', 'Pintura de alta temperatura'], ['8', 'mm', 'Parrilla de barrote redondo que no se revira'], ['3', 'años', 'De garantía de fábrica']];
   return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">${CABEZA}<style>${css}</style></head><body class="bienvenida patas">
 <main class="flyer">
   <section class="escena">
     <header class="cabecera"><div class="marca"><img class="logo" src="rec/logo-alfa.png"></div><div class="sello"><b>Fábrica</b><span>propia en Benavídez</span></div></header>
-    <div class="titulo"><p class="tipo">Fogoneros MW</p><p class="linea">Un fogonero para toda la vida</p><p class="medida">Precio del Combo Clásico. Con estaca libro, el Combo Full</p></div>
-    <div class="fila">${ms.map(([c, cm, pe, p]) => `<figure style="--cm:${cm}"><img src="rec/${c.replace('clasico', 'full')}.png"><figcaption><b>${cm}</b><span>cm</span><em>hasta ${pe} personas</em><small>${plata(p)}</small></figcaption></figure>`).join('')}</div>
+    <div class="titulo"><p class="tipo">Fogoneros MW</p><p class="linea">Un fogonero<br>para toda la vida</p><p class="medida">Precio del Combo Clásico: fogonero, parrilla, brasero y plancha</p></div>
+    <div class="fila">${ms.map(([c, cm, pe, p]) => `<figure style="--cm:${cm}"><img src="rec/${c}.png"><figcaption><b>${cm}</b><span>cm</span><em>hasta ${pe} personas</em><small>${plata(p)}</small></figcaption></figure>`).join('')}</div>
   </section>
   <section class="panel">
     <div class="virtudes">${virtudes.map(([n, u, t]) => `<div><p><b>${n}</b><i>${u}</i></p><span>${t}</span></div>`).join('')}</div>
-    <footer class="pie"><span>Combos con parrilla, brasero y plancha</span><span>Envíos a todo el país</span><span class="wa">11 7107-0390</span></footer>
+    <footer class="pie"><span>Efectivo o transferencia</span><span>Envíos a todo el país</span><span class="wa">11 7107-0390</span></footer>
   </section>
 </main></body></html>`;
 }

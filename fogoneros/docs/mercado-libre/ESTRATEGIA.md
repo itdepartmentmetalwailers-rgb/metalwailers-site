@@ -32,7 +32,7 @@ en fletes largos, y sin tocar lo que ya funciona por WhatsApp.
 | Rendimiento | Combo plancha 80 (#1844734452): 584 visitas en 7 días, 1 venta (0,2%). **Hay tráfico; falla la conversión** |
 | Competencia | En la misma búsqueda, casi todos muestran "Envío gratis" y "+100 vendidos"; precios de 300.000 a 1.500.000 |
 | Ventas sin cerrar | 2 ventas del combo 80 (14/11 y 08/12) esperan "Avisar entrega": Santi o Claudia tienen que marcarlas |
-| Flex | No se pudo ver (la página dio error). Verificar en pantalla |
+| Flex | Disponible y sin activar (visto el 16/12). Qué combos entran: **Peso y medidas para Flex** |
 
 Conclusión: no hay que crear nada de cero ni esperar permisos. El problema no es que no lo vean:
 lo ven y no compran. Por eso el orden es **primero arreglar las publicaciones y el envío, después
@@ -330,7 +330,7 @@ el tiempo de disponibilidad, una promoción y cuotas (la promoción no se hace; 
   es repetir lo de antes. Orden: responder las 16, activar Flex con los +40.000, y ahí crear **"Fogoneros · principales"**
   (3.500 por día), no reactivar la automática.
 - **Plazo, según Santi (16/12 20:13):** si compran a la mañana "por lo general" se entrega a la tarde, pero él pondría al otro día
-  o 2 a 3 días. Flex promete el mismo día: no activarlo sin que lo confirme. **Peso y medidas los tiene Claudia.**
+  o 2 a 3 días. Flex promete el mismo día: no activarlo sin que lo confirme. Peso y medidas: llegaron el 20/12, ver **Peso y medidas para Flex**.
 - **Evelyn compró el 17/12** (venta 2000020286023426). Revertido el 19/12: activa la original #1859727432 a 622.800, pausada
   #4333104760. La descripción es **compartida** entre las dos: seguía prometiendo "Río Negro: envío por Andreani incluido" y se
   volvió a la de siempre.
@@ -395,7 +395,7 @@ Todas las publicaciones tenían *Acordar con el comprador → Ofrecer envío gra
 quien compra desde Ramallo o La Plata (ya preguntaron) tiene derecho a envío gratis. Se pasa a
 **Acordar con el comprador → Ofrecer envío a cargo del comprador** (el retiro en persona sigue), y la
 descripción dice que en zona norte es sin cargo. Se pierde la etiqueta "Envío gratis" en la búsqueda
-hasta que se configure Flex con la zona de 25 km (necesita peso y medidas de Santi). Es mejor que un
+hasta que se configure Flex con la zona (falta que Santi confirme el plazo de Gus). Es mejor que un
 flete de 200.000 a pérdida o cancelar una venta (baja la reputación y el Programa de despegue).
 
 ### Cómo se hace cada cambio (probado en el Clásico 80)
@@ -427,7 +427,7 @@ Quedan 4 que esperan datos de Santi (⏳):
 
 | Publicación | Quién | Pregunta | Respuesta |
 |---|---|---|---|
-| Clásico 80 | Miguel | ¿Cómo viene embalado? ¿Peso total? | ⏳ necesita el peso de Santi |
+| Clásico 80 | Miguel | ¿Cómo viene embalado? ¿Peso total? | ⏳ el peso ya está (31 kg sin embalaje, 20/12); falta cómo viene embalado |
 | Clásico 80 | Roxana | Valor con funda impermeable; ¿envían el sábado a Villa Santa Rita (CABA)? | ⏳ precio de la funda y si entrega en CABA |
 | Parrilla + estaca 80 | Cecilia | Si ya tengo cruz, ¿lo puedo comprar sin la cruz? | ✅ enviada: "¡Hola Cecilia! Sí, tenemos el mismo fogonero de 80 con parrilla, brasero y plancha, sin la cruz, en otra publicación nuestra: buscá 'Fogonero Asador + Parrilla + Plancha + Brasero 80cm'. ¡Saludos!" |
 | Parrilla + estaca 80 | Ayelén | ¿Cuándo llegaría a Villa Ramallo? / ¿Es envío gratis? | ✅ enviada: "¡Hola Ayelén! El envío sin cargo es en zona norte del GBA. A Villa Ramallo lo podés retirar por nuestro showroom en Benavídez o, si comprás, te cotizamos el envío por la mensajería de la compra. ¡Saludos!" |
@@ -455,7 +455,7 @@ Quedan 4 que esperan datos de Santi (⏳):
   había dicho a las 12:51 (gratis a todo el país en 60 y 80, y sumar 80.000 / 150.000 / 180.000 en los de 100 y con ruedas).
 - **Se hace con Envíos Flex**: visto el 16/12 en *Preferencias de venta*, disponible y **sin activar**. Acepta hasta
   80 kg y 300 cm por lado. La zona se elige por localidad, no por radio. Promete entrega en el día: no activarlo
-  sin peso, medidas y días de reparto de Santi. Si los de ruedas pasan los 80 kg, quedan con entrega a acordar.
+  sin que Santi confirme los días de reparto. Los Carretones pasan los 80 kg con embalaje: quedan con entrega a acordar.
 - **Precios:** efectivo actualizado (lo pasa Claudia, sin recargos de ella) + envío, dividido por el factor de la decisión 1.
   Precio nuevo y Flex salen juntos: subir antes es cobrar un envío que no se da.
 - El recargo lo paga también quien retira o vive lejos, porque Mercado Libre muestra un solo precio.
@@ -487,7 +487,7 @@ sin "Avisar entrega": el comprador dijo que retiraba el 9/12; confirmarlo con Cl
 - Los 5 precios activos ya salen del efectivo de la lista de Claudia del 16/12 (÷ 0,83): no están viejos, falta sólo el envío.
 - Precio con los 40.000, un pago: Clásico 80 **573.500** · Clásico 100 **729.000** · Full 80 **671.000** · Carretón 100
   **1.205.000** · Carretón 120 **1.419.500**. Se cargan el mismo día que se activa Flex, no antes.
-- Flex promete entrega en el día: antes de activarlo, confirmar que Gus llega a ese plazo, y peso y medidas.
+- Flex promete entrega en el día: antes de activarlo, confirmar que Gus llega a ese plazo. Peso y medidas: ver **Peso y medidas para Flex**.
 
 ### Evelyn (Cinco Saltos, Río Negro): cambio temporal del 16/12
 
@@ -496,9 +496,53 @@ Activa #4333104760 (Full 80 a 686.500, envío por Andreani incluido) y pausadas 
 descripción de la original siga diciendo zona norte sin cargo. Dos publicaciones con el mismo título y modelo comparten página
 y stock, y el comprador ve la más barata.
 
+## Peso y medidas para Flex (tabla de Claudia del 20/12)
+
+Kilos del combo completo, **sin embalaje**. Entre paréntesis, la tabla del 17/12 cuando cambió.
+
+| Combo | 60 | 80 | 100 | 120 |
+|---|---|---|---|---|
+| Clásico (parrilla, brasero, plancha) | 23 | 31 | 50 (51) | **61,5** (58,5), a confirmar |
+| Tradicional (parrilla, brasero, estaca; sin plancha) | 25 | 31 | 49,5 | 55,5 |
+| Full (parrilla, brasero, plancha, estaca) | 27 | 35 (32) | 58 (50) | 68 (63) |
+
+Con ruedas: Campero 100 **71** (68,5) · Carretón 100 **80** (77,5) · Carretón 120 **90** (88).
+
+**Medidas:** con patas, 40 cm de alto y el diámetro del modelo. De rueda a rueda: Campero 100 y Carretón 100, 120 cm;
+Carretón 120, 140 cm. El Campero mide 120 de largo por los manijones; el largo de los Carretones no lo pasó. Alto: 65 y 75 cm.
+
+**Si se arma otra vez desde el PDF, mirarlo como imagen:** el 55,5 es del Tradicional 120, no del Full. El Full pesa más que el
+Clásico en todas las medidas.
+
+**Lo que no cierra:** el Clásico 120. Full menos Clásico tiene que dar la estaca: 4 kg en 60 y 80, 8 en 100 (la libro grande pesa
+unos 8,5), pero sólo 6,5 en 120. Con 68 de Full daría 59,5. No se corrigió: lo confirma Claudia. Tampoco quedó dicho si la
+estaca de 4 kg es la libro chica (0,75 m) o la vieja; si es la vieja, los Full 60 y 80 pesan más de lo que dice la tabla.
+
+**Los 15 y 25 kg de la estaca** que aparecen en este documento, en `descripciones.mjs` y en `fg_contexto` son la carne que aguanta,
+no su peso. Están bien.
+
+Qué entra en Flex (tope: 80 kg y 300 cm por lado, por envío completo). Por medidas entran todos; manda el peso:
+
+| Combo | Sin embalaje | Margen hasta 80 | Flex |
+|---|---|---|---|
+| Clásico 60, 80, 100 | 23 / 31 / 50 | 30 o más | Entra |
+| Clásico 120 | 61,5 (a confirmar) | 18,5 | Entra con cualquiera de los dos valores |
+| Full 60, 80, 100 | 27 / 35 / 58 | 22 o más | Entra |
+| Full 120 | 68 | 12 | Entra |
+| Campero 100 | 71 | 9 | **Justo**: pesarlo embalado antes de ofrecerlo |
+| Carretón 100 | 80 | 0 | **No**: con cualquier embalaje se pasa. Entrega a acordar |
+| Carretón 120 | 90 | −10 | **No**. Entrega a acordar |
+
+- El tope es del envío, no del producto: un combo con accesorios, o dos unidades en la misma compra, suman.
+- Lo que se declara es el bulto **embalado**, redondeado para arriba: Mercado Libre cobra la diferencia si se declara de menos.
+- De las activas, quedan afuera los dos Carretones (#1437578311 y #1437565429): los +40.000 del envío no les dan la etiqueta de Flex.
+- **En las publicaciones:** sólo el Full 80 (#1859727432) tiene campo Peso en la ficha. Estaba vacío y se cargó 35 kg el 20/12. Las
+  otras siete revisadas (Clásico 80, 100 y 120, Full 120, Campero y los dos Carretones) no lo tienen.
+- **En el bot:** entrada "Peso y medidas" de `fg_contexto`, sin el Clásico 120.
+
 ## Lo único que falta de Santi (tres datos, no decisiones)
 
-1. **Peso y medidas del bulto** listo para entregar, de cada medida (60, 80, 100, 120) y de los de ruedas.
+1. ~~Peso y medidas~~: Claudia los pasó el 20/12, sin embalaje. Falta el bulto embalado y confirmar el Clásico 120.
 2. **En cuántos días entrega** desde la compra, cuántos tiene armados hoy y hasta qué día llega antes de Navidad.
 3. ~~Cómo factura~~: es **Responsable Inscripto** (visto en la cuenta el 12/12). Falta que su contador
    configure el Facturador de Mercado Libre: guía en `FACTURACION.md`.
@@ -608,6 +652,7 @@ Cómo se construye (para la sesión que lo haga; skill `supabase`, `claude-api`,
 | 16/12 | **Pausada la campaña automática** (seguía activa, nadie la había tocado en 30 días). Publicación temporal para Evelyn. Santi definió 40.000 de envío en la zona con Gus |
 | 19/12 | Evelyn compró: vuelta a la publicación original del Full 80 y descripción corregida. Aviso por hora a Manuel. La campaña sigue pausada hasta responder las preguntas y tener el envío de zona |
 | 20/12 | **20/12, set palita y atizador:** publicado #4357002866 a $53.000, stock 1 (sin confirmar cuántos hay), sin garantía declarada (Santi no confirmó que los 3 años valgan para accesorios). Clau lo vende suelto a $35.000. ML no ofrece "acordar con el comprador" en esa categoría: va por Mercado Envíos, gratis para el comprador y $8.590 a cargo de Santi; netos $35.930. Con $42.200 (35.000 ÷ 0,83) quedaban $23.658. Lo pidió Ángeles en el Clásico 100; ML permite una sola respuesta por pregunta y ya se usó. |
+| 20/12 | **Pesos de Claudia cargados:** ficha del Full 80 (35 kg), `fg_contexto` y **Peso y medidas para Flex**. Los Carretones no entran en Flex y el Campero queda justo. Flex sigue sin activar |
 
 ## Para Santi (versión corta, la manda Manuel)
 

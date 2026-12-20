@@ -1,7 +1,7 @@
 import 'server-only';
 import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { esErrorPermanente, pedirRespuesta } from '@/lib/anthropic';
+import { esErrorPermanente, noSeCobro, pedirRespuesta } from '@/lib/anthropic';
 import { enviarAudioDelBot, enviarTextoDelBot } from '@/lib/enviar';
 import { detalleError } from '@/lib/evolution';
 import { leerAdjunto, leerDelBucket } from '@/lib/media';
@@ -284,9 +284,15 @@ async function topeAlcanzado(chatId: string): Promise<'dia' | 'chat' | null> {
   return delChat >= TOPE_TURNOS_POR_HORA ? 'chat' : null;
 }
 
-async function anotarTurno(chatId: string): Promise<void> {
-  const { error } = await supabaseAdmin().from('fg_turnos_llm').insert({ chat_id: chatId });
+async function anotarTurno(chatId: string): Promise<number> {
+  const { data, error } = await supabaseAdmin().from('fg_turnos_llm').insert({ chat_id: chatId }).select('id').single();
   if (error) throw new Error(`No pude anotar el turno: ${error.code}`);
+  return data.id as number;
+}
+
+async function devolverTurno(id: number): Promise<void> {
+  const { error } = await supabaseAdmin().from('fg_turnos_llm').delete().eq('id', id);
+  if (error) console.error('[turno] no pude devolver el turno', { codigo: error.code });
 }
 
 async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin> {
@@ -336,9 +342,13 @@ async function responder(config: Config, chat: Chat, turno: Turno): Promise<Fin>
     messages: historial,
     tools: herramientas(catalogo),
   };
-  const respuesta = await pedirRespuesta(pedido);
-  // Después de la respuesta: los reintentos sin saldo gastaban el tope diario y, al volver el saldo, el bot seguía mudo (20/12).
-  await anotarTurno(chat.id);
+  // Se cuenta antes de llamar (un timeout puede cobrarse igual) y se devuelve sólo si la cuenta lo rechazó:
+  // los reintentos sin saldo gastaban el tope y el bot seguía mudo al volver el saldo (20/12).
+  const turnoId = await anotarTurno(chat.id);
+  const respuesta = await pedirRespuesta(pedido).catch(async (error) => {
+    if (noSeCobro(error)) await devolverTurno(turnoId);
+    throw error;
+  });
   const { partes, pasarMotivo, productos, cuotasProducto, perdidoMotivo, fallo } = await completarRespuesta(pedirRespuesta, pedido, respuesta, {
     ahora: new Date(),
     primerContacto: saludo !== null,

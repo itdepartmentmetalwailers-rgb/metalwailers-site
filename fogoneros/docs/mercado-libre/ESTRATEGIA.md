@@ -607,6 +607,7 @@ Cómo se construye (para la sesión que lo haga; skill `supabase`, `claude-api`,
 | 16/12 | Santi pidió envío gratis en 40 km de Benavídez con 50.000 a 60.000 sumados al precio. Cuenta revisada, Flex disponible sin activar. **No se cambió nada** |
 | 16/12 | **Pausada la campaña automática** (seguía activa, nadie la había tocado en 30 días). Publicación temporal para Evelyn. Santi definió 40.000 de envío en la zona con Gus |
 | 19/12 | Evelyn compró: vuelta a la publicación original del Full 80 y descripción corregida. Aviso por hora a Manuel. La campaña sigue pausada hasta responder las preguntas y tener el envío de zona |
+| 20/12 | **20/12, set palita y atizador:** publicado #4357002866 a $53.000, stock 1 (sin confirmar cuántos hay), sin garantía declarada (Santi no confirmó que los 3 años valgan para accesorios). Clau lo vende suelto a $35.000. ML no ofrece "acordar con el comprador" en esa categoría: va por Mercado Envíos, gratis para el comprador y $8.590 a cargo de Santi; netos $35.930. Con $42.200 (35.000 ÷ 0,83) quedaban $23.658. Lo pidió Ángeles en el Clásico 100; ML permite una sola respuesta por pregunta y ya se usó. |
 
 ## Para Santi (versión corta, la manda Manuel)
 

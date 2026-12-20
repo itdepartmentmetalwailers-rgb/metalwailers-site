@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   enviarAviso: vi.fn(),
   pedirRespuesta: vi.fn(),
   esErrorPermanente: vi.fn(() => false),
+  noSeCobro: vi.fn(() => false),
 }));
 
 vi.mock('@/lib/supabase/admin', () => ({ supabaseAdmin: () => h.doble }));
@@ -18,7 +19,7 @@ vi.mock('@/lib/evolution', async (original) => ({
   enviarAudio: h.enviarAudio,
   enviarAviso: h.enviarAviso,
 }));
-vi.mock('@/lib/anthropic', () => ({ pedirRespuesta: h.pedirRespuesta, esErrorPermanente: h.esErrorPermanente }));
+vi.mock('@/lib/anthropic', () => ({ pedirRespuesta: h.pedirRespuesta, esErrorPermanente: h.esErrorPermanente, noSeCobro: h.noSeCobro }));
 vi.mock('@/lib/media', () => ({
   leerDelBucket: async () => Buffer.from('audio'),
   leerAdjunto: async () => null,
@@ -43,6 +44,7 @@ beforeEach(() => {
   h.enviarAudio.mockImplementation(async () => `wa-a${++n}`);
   h.pedirRespuesta.mockResolvedValue(texto('Para donde lo queres?'));
   h.esErrorPermanente.mockReturnValue(false);
+  h.noSeCobro.mockReturnValue(false);
 });
 
 describe('primer contacto', () => {
@@ -426,13 +428,17 @@ describe('topes de gasto', () => {
     expect(d.tablas.fg_turnos_llm).toHaveLength(1);
   });
 
-  it('una llamada que falla no gasta el tope del día', async () => {
+  it.each([
+    ['sin saldo no gasta el tope del día', true, 0],
+    ['cortada a la mitad cuenta igual, porque puede cobrarse', false, 1],
+  ])('una llamada %s', async (_caso, gratis, turnos) => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const chat = d.chat({ saludo_enviado: true, atendido_hasta: '2020-01-01T00:00:00.000Z' });
     d.mensaje(chat.id as string, { texto: 'hola' });
-    h.pedirRespuesta.mockRejectedValueOnce(new Error('credit balance is too low'));
+    h.pedirRespuesta.mockRejectedValueOnce(new Error('falla'));
+    h.noSeCobro.mockReturnValue(gratis);
     await procesarChat(chat.id as string).catch(() => {});
-    expect(d.tablas.fg_turnos_llm).toHaveLength(0);
+    expect(d.tablas.fg_turnos_llm ?? []).toHaveLength(turnos);
     error.mockRestore();
   });
 });

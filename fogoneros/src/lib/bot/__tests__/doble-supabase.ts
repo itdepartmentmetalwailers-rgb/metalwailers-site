@@ -18,7 +18,7 @@ class Consulta {
   private orden: { col: string; asc: boolean }[] = [];
   private tope: number | null = null;
   private salto = 0;
-  private accion: 'select' | 'update' | 'insert' | 'upsert' = 'select';
+  private accion: 'select' | 'update' | 'insert' | 'upsert' | 'delete' = 'select';
   private datos: Fila | Fila[] | null = null;
   private opciones: { onConflict?: string; ignoreDuplicates?: boolean } = {};
   private uno: 'single' | 'maybe' | null = null;
@@ -36,6 +36,10 @@ class Consulta {
   update(datos: Fila) {
     this.accion = 'update';
     this.datos = datos;
+    return this;
+  }
+  delete() {
+    this.accion = 'delete';
     return this;
   }
   insert(datos: Fila) {
@@ -134,6 +138,7 @@ class Consulta {
     } else {
       afectadas = filas.filter((f) => this.filtros.every((filtro) => filtro(f)));
       if (this.accion === 'update') afectadas.forEach((f) => Object.assign(f, this.datos));
+      if (this.accion === 'delete') this.doble.tablas[this.tabla] = filas.filter((f) => !afectadas.includes(f));
     }
 
     for (const { col, asc } of [...this.orden].reverse()) {

@@ -38,6 +38,11 @@ export function esErrorPermanente(error: unknown): boolean {
   return error.status >= 400 && error.status < 500 && error.status !== 408 && error.status !== 409;
 }
 
+// La cuenta rechazó el pedido antes de correr el modelo: no se cobra.
+export function noSeCobro(error: unknown): boolean {
+  return error instanceof Anthropic.APIError && decidirSalto(error.status, error.message);
+}
+
 type Pedido = {
   system: Anthropic.Beta.BetaTextBlockParam[];
   messages: Anthropic.Beta.BetaMessageParam[];

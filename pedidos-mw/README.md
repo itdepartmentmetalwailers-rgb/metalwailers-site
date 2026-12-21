@@ -64,3 +64,7 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
 
 En local: `envkit run --only NEXT_PUBLIC_SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY -- node scripts/dev-local.mjs`
 y se entra con la clave `local` (así no hace falta leer la real).
+
+## Cambiar la key de Claude
+
+`ANTHROPIC_API_KEY` vive en Vercel (`pedidos-mw`). El `ignoreCommand` cancela el redeploy del mismo commit, asi que una key nueva recien se toma con un commit que toque algo dentro de `pedidos-mw/`.

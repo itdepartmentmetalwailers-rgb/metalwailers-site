@@ -496,6 +496,18 @@ Activa #4333104760 (Full 80 a 686.500, envío por Andreani incluido) y pausadas 
 descripción de la original siga diciendo zona norte sin cargo. Dos publicaciones con el mismo título y modelo comparten página
 y stock, y el comprador ve la más barata.
 
+## Flex: el plazo se elige (21/12, corrige "Flex promete el mismo día")
+
+Fuente: https://envios.mercadolibre.com.ar/envios-flex. Flex permite ofrecer **sólo envíos al día siguiente**, con menos
+exposición que "Llega hoy", y elegir de lunes a viernes, sábados o domingos y un tope de envíos por día. No obliga al mismo día.
+Donde este documento dice que Flex promete la entrega en el día, manda esto. Falta verlo en la pantalla de la cuenta de Santi.
+
+- **Propuesta para arrancar:** al día siguiente, de lunes a viernes. Es lo que Santi dijo que haría él (16/12 20:13).
+- Con Flex el envío gratis es obligatorio en productos nuevos desde $15.000. En el día, menos de 97% de entregas a tiempo por
+  semana quita exposición.
+- Gus tiene que escanear la etiqueta con la app de Envíos Flex. La plata de la venta se libera 8 días después de la entrega.
+- El tope de peso viene en 30 kg por defecto: hay que subirlo en la configuración.
+
 ## Peso y medidas para Flex (tabla de Claudia del 20/12)
 
 Kilos del combo completo, **sin embalaje**. Entre paréntesis, la tabla del 17/12 cuando cambió.

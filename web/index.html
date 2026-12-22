@@ -44,6 +44,15 @@
     }
   </script>
 
+  <!-- Cuenta de Google Ads "Metal Wailers" (718-572-6903). La etiqueta vieja AW-17585177806 vive en GTM y es de otra cuenta -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18649461502"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { window.dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'AW-18649461502');
+  </script>
+
   <!-- El contenedor GTM-MJP9DZHK escucha generate_lead y no whatsapp_click: sin esto ningun contacto por WhatsApp se cuenta -->
   <script>
     (function () {
@@ -52,6 +61,7 @@
         if (/wa\.me\//.test(String(url || ''))) {
           window.dataLayer = window.dataLayer || [];
           window.dataLayer.push({ event: 'generate_lead', form_id: 'whatsapp', service: location.pathname });
+          gtag('event', 'conversion', { send_to: 'AW-18649461502/NPmQCLr26dEdEP7l4LxF' });
         }
         return abrir.apply(window, arguments);
       };

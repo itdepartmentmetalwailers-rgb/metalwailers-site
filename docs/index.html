@@ -44,6 +44,20 @@
     }
   </script>
 
+  <!-- El contenedor GTM-MJP9DZHK escucha generate_lead y no whatsapp_click: sin esto ningun contacto por WhatsApp se cuenta -->
+  <script>
+    (function () {
+      var abrir = window.open;
+      window.open = function (url) {
+        if (/wa\.me\//.test(String(url || ''))) {
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({ event: 'generate_lead', form_id: 'whatsapp', service: location.pathname });
+        }
+        return abrir.apply(window, arguments);
+      };
+    })();
+  </script>
+
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">

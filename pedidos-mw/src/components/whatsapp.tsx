@@ -25,6 +25,7 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
   const [nuevoNumero, setNuevoNumero] = useState('');
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [malExcluido, setMalExcluido] = useState(false);
+  const [sacado, setSacado] = useState<Excluido | null>(null);
   const vivo = useRef(true);
   const avisar = useRef(alCambiar);
   useEffect(() => {
@@ -80,10 +81,26 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
     setLista(r.lista);
   }
 
-  async function quitarExcluido(chat: string) {
-    const r = await dejarDeExcluir(chat);
+  async function quitarExcluido(x: Excluido) {
+    const antes = lista;
+    setLista((l) => l.filter((y) => y.chat !== x.chat));
+    const r = await dejarDeExcluir(x.chat);
+    if (!vivo.current) return;
+    setLista(r.ok ? r.lista : antes);
+    if (r.ok) setSacado(x);
+  }
+
+  async function volverAExcluir(x: Excluido) {
+    setSacado(null);
+    const r = await excluirContacto(`+${x.chat}`, x.nombre ?? '');
     if (vivo.current && r.ok) setLista(r.lista);
   }
+
+  useEffect(() => {
+    if (!sacado) return;
+    const t = setTimeout(() => setSacado(null), 8000);
+    return () => clearTimeout(t);
+  }, [sacado]);
 
   async function pedirCodigo() {
     if (pidiendo) return;
@@ -142,12 +159,20 @@ export function ConectarWhatsApp({ cerrar, inicial, alCambiar }: { cerrar: () =>
                   {x.nombre ? `${x.nombre} · ` : ''}
                   <span className="cifra text-tinta-3">+{x.chat}</span>
                 </span>
-                <button className="icono-boton text-tinta-3" aria-label={`Volver a leer a ${x.nombre || x.chat}`} onClick={() => quitarExcluido(x.chat)}>
+                <button className="icono-boton text-tinta-3" aria-label={`Volver a leer a ${x.nombre || x.chat}`} onClick={() => quitarExcluido(x)}>
                   <X size={16} />
                 </button>
               </li>
             ))}
           </ul>
+        )}
+        {sacado && (
+          <div role="status" className="bloque entra mb-3 flex items-center gap-2 py-0.5 pr-1 pl-3">
+            <span className="min-w-0 flex-1 truncate">{sacado.nombre || `+${sacado.chat}`} se vuelve a leer</span>
+            <button type="button" className="boton boton-fantasma" onClick={() => volverAExcluir(sacado)}>
+              Deshacer
+            </button>
+          </div>
         )}
         <form
           className="flex gap-2"

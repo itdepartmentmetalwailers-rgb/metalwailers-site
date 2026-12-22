@@ -3,6 +3,7 @@ import { supabaseServidor } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { esMaterial, firmarMaterial } from '@/lib/firmas';
 import type { Aporte, Estado, FilaDia } from '@/lib/pauta/resumen';
+import type { EnvioReal } from '@/lib/envios/calculo';
 import { hoyAR, ventana, type Rango } from '@/lib/periodo';
 import type { VentaMarcada } from '@/lib/pauta/ventas';
 import { BUCKET, type Chat, type Config, type Mensaje, type Panel, type Nota } from '@/lib/tipos';
@@ -168,4 +169,9 @@ export async function leerPauta() {
     estado: actual,
     horasSinActualizar: actual.actualizado_at ? (Date.now() - Date.parse(actual.actualizado_at)) / 3_600_000 : null,
   };
+}
+
+export async function leerEnvios() {
+  const supabase = await supabaseServidor();
+  return firme(await supabase.from('fg_envios').select('id,localidad,provincia,km,medida,via,monto,fecha').order('fecha', { ascending: false }).limit(500)) as EnvioReal[];
 }

@@ -43,6 +43,14 @@ export const IconoCampana = (p: Props) => (
   </Base>
 );
 
+export const IconoEnvios = (p: Props) => (
+  <Base {...p}>
+    <path d="M3 6.5h11v10H3zM14 10h3.6l3.4 3.4v3.1h-7" />
+    <circle cx="7.5" cy="17.5" r="1.8" />
+    <circle cx="17" cy="17.5" r="1.8" />
+  </Base>
+);
+
 export const IconoWhatsapp = (p: Props) => (
   <Base {...p}>
     <rect x="7" y="3" width="10" height="18" rx="2" />

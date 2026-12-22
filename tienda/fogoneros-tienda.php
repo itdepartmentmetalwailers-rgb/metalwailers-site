@@ -1032,6 +1032,29 @@ add_action('woocommerce_before_thankyou', function ($order_id) {
 	echo '<div class="fmw-gracias"><span class="fmw-gracias__ic">' . fmw_icono('check') . '</span><p class="fmw-kicker fmw-kicker--osc">Pedido #' . esc_html($num) . '</p><h1 class="fmw-h1">' . esc_html($t) . '</h1><p>' . esc_html($p) . '</p><a class="fmw-btn fmw-btn--wa" href="' . esc_url($wa) . '" target="_blank" rel="noopener">' . fmw_icono('wa') . esc_html($b) . '</a></div>';
 }, 5);
 
+/* ---------- Google Ads ---------- */
+
+// Cuenta "Metal Wailers" (718-572-6903). Los administradores no cuentan: si no, las pruebas del taller entran como clientes.
+defined('FMW_ADS') || define('FMW_ADS', 'AW-18649461502');
+
+function fmw_ads_on() {
+	return fmw_on() && !current_user_can('manage_options');
+}
+
+add_action('wp_head', function () {
+	if (!fmw_ads_on()) return;
+	echo '<script async src="https://www.googletagmanager.com/gtag/js?id=' . FMW_ADS . '"></script>';
+	echo "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','" . FMW_ADS . "');document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*=\"wa.me/\"],a[href*=\"api.whatsapp.com\"]');if(a)gtag('event','conversion',{send_to:'" . FMW_ADS . "/qYE0CLT26dEdEP7l4LxF'})},true);</script>";
+}, 1);
+
+// Un pago de Mercado Pago sin acreditar queda "pending": no es una venta todavía.
+add_action('woocommerce_before_thankyou', function ($order_id) {
+	if (!fmw_ads_on()) return;
+	$o = wc_get_order($order_id);
+	if (!$o || !$o->has_status(['processing', 'on-hold', 'completed'])) return;
+	echo '<script>gtag("event","conversion",' . wp_json_encode(['send_to' => FMW_ADS . '/Pyx-CLf26dEdEP7l4LxF', 'value' => (float) $o->get_total(), 'currency' => $o->get_currency(), 'transaction_id' => (string) $o->get_order_number()]) . ');</script>';
+}, 6);
+
 /* ---------- Carrito lateral ---------- */
 
 // El carrito de WooCommerce no se usa: el plugin oneclick-whatsapp-order le saca el botón de pagar

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anotarPago, armarInicio, cambiarEstado, cuando, destrabar, etapasDe, fotoDe, linkWhatsApp, progreso, saldo, tildarEtapa, type Pedido } from './pedidos';
+import { anotarPago, armarInicio, cambiarEstado, cuando, destrabar, etapasDe, fotoDe, linkWhatsApp, mezclar, progreso, reabrirComprobante, resolverPagoPendiente, saldo, tildarEtapa, type Pedido } from './pedidos';
 
 let n = 0;
 const id = () => `e${++n}`;
@@ -150,5 +150,36 @@ describe('whatsapp', () => {
     expect(linkWhatsApp('11 6291-3437')).toBe('https://wa.me/5491162913437');
     expect(linkWhatsApp('011 15 6291-3437')).toBe('https://wa.me/5491162913437');
     expect(linkWhatsApp('')).toBeNull();
+  });
+});
+
+describe('comprobantes', () => {
+  const x = { id: 'c1', monto: 40000, fecha: '2026-12-17', banco: 'Galicia' };
+
+  it('deshacer un pago confirmado lo saca de lo cobrado y lo devuelve a por confirmar', () => {
+    const p = pedido({ pagosPorConfirmar: [x] });
+    const confirmado = resolverPagoPendiente(p, 'c1', true, AHORA);
+    expect(saldo(confirmado)).toBe(60000);
+    const vuelto = reabrirComprobante(confirmado, x, AHORA);
+    expect(vuelto.pagos).toEqual([]);
+    expect(vuelto.pagosPorConfirmar).toEqual([x]);
+    expect(reabrirComprobante(vuelto, x, AHORA)).toBe(vuelto);
+  });
+});
+
+describe('lo que llega del servidor', () => {
+  const a = pedido({ id: 'a' });
+  const b = pedido({ id: 'b' });
+
+  it('reemplaza lo local, menos lo que se tocó después de pedirlo', () => {
+    const tocado = { ...a, cliente: 'Cambiado' };
+    const nuevo = pedido({ id: 'c' });
+    expect(mezclar([tocado, b], [a, nuevo], new Set())).toEqual([a, nuevo]);
+    expect(mezclar([tocado, b], [a, nuevo], new Set(['a']))).toEqual([tocado, nuevo]);
+  });
+
+  it('conserva un pedido recién creado y no revive uno recién sacado', () => {
+    expect(mezclar([a, b], [b], new Set(['a']))).toEqual([a, b]);
+    expect(mezclar([b], [a, b], new Set(['a']))).toEqual([b]);
   });
 });

@@ -270,7 +270,7 @@ function Compacta({ pedido, i }: { pedido: Pedido; i: number }) {
         <div className="flex items-center gap-2.5">
           <Foto pedido={pedido} chica />
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-[14.5px] font-semibold leading-snug">{pedido.cliente}</h3>
+            <h3 className="line-clamp-2 text-[14.5px] font-semibold leading-snug" title={pedido.cliente}>{pedido.cliente}</h3>
             <Nuevo pedido={pedido} />
           </div>
         </div>
@@ -374,7 +374,7 @@ export function Inicio() {
       <header className="entra flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
         <h1 className="titulo text-[30px] font-semibold leading-none first-letter:uppercase lg:text-[40px]">{fechaLarga(hoy)}</h1>
         {t.aCobrar > 0 && (
-          <button className="flex items-baseline gap-2 rounded-lg" onClick={() => ir('cobros')}>
+          <button className="-my-2 flex min-h-11 items-center gap-2 rounded-lg" onClick={() => ir('cobros')}>
             <span className="text-[14px] font-semibold text-tinta-2">A cobrar</span>
             <span className="cifra text-[22px] font-semibold leading-none lg:text-[28px]">{plata(t.aCobrar)}</span>
           </button>
@@ -392,7 +392,9 @@ export function Inicio() {
           ))}
       </nav>
 
-      <Grupo id="whatsapp" titulo="Llegaron por WhatsApp" pedidos={t.porConfirmar} tono="ambar" />
+      <div className="mb-4 empty:hidden">
+        <Grupo id="whatsapp" titulo="Llegaron por WhatsApp" pedidos={t.porConfirmar} tono="ambar" />
+      </div>
 
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-10">
         <div className="grid grid-cols-1 gap-8">

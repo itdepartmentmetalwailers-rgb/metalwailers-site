@@ -50,11 +50,15 @@ La definición completa está en `docs/DEFINICION.md`; esto es lo que ya existe.
   de WhatsApp (`mw_wa_chats`, motivo `excluido`). Las tablas `mw_wa_*` no tienen policies ni grants.
 - **`chat` y `pagos_por_confirmar` son del webhook**: el navegador no los manda y `guardarPedido` no los toca; los
   comprobantes se resuelven por la acción `resolverComprobante`, en el servidor.
-- **Todavía no**: audios sin transcribir (con pedido abierto sólo se anota "mandó un audio"), fotos y planos sin
-  guardar (queda la nota de la IA), el aviso a Santi de un pedido nuevo, y leer los comprobantes con Sonnet si Haiku no puede.
+- **Audios**: con pedido abierto en ese chat se transcriben (`transcribir.ts`, Groq, con el modelo turbo de respaldo porque el
+  tope diario es por modelo) y se clasifican como un texto; si no se pudo, queda "mandó un audio". De un chat sin pedido no se
+  baja ni se transcribe nada: puede ser familia.
+- **Todavía no**: fotos y planos sin guardar (queda la nota de la IA), el aviso a Santi de un pedido nuevo, y leer los
+  comprobantes con Sonnet si Haiku no puede.
 - **El panel se refresca solo**: `router.refresh()` cada 12 s con la pestaña visible (sin Realtime: las tablas no tienen
-  policies) y el estado de WhatsApp cada 60 s. `mw_wa_conexion` guarda el último `connection.update`; conectado alguna
-  vez y ahora no = "WhatsApp desconectado" (punto rojo y aviso en la hoja).
+  policies) y el estado de WhatsApp cada 60 s. `mw_wa_conexion` existe sólo desde el primer `open`
+  (`guardarConexion`: un QR vencido sin escanear también avisa `close`); con fila y sin conexión = "WhatsApp desconectado" (punto rojo y aviso en la hoja).
+- **Un refresco no pisa lo recién tocado** (`mezclar` en `pedidos.ts`): la respuesta salió antes del cambio y lo borraría de la vista.
 - **Una tarjeta que cambia de grupo viaja** (`medir` + el `useLayoutEffect` de `panel.tsx`): toda lista de pedidos
   cambia por `poner`/`quitar`, que miden antes; un `setPedidos` suelto se queda sin animación.
 

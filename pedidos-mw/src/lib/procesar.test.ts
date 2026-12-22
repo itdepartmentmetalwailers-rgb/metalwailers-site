@@ -56,6 +56,7 @@ function entorno(respuestas: (q: Pregunta) => Partial<Clasificacion>) {
       return { ...NADA, ...respuestas(q) };
     },
     descargar: async () => ({ base64: 'AAAA', mimetype: 'image/jpeg' }),
+    transcribir: async () => null,
     ahora: () => AHORA,
     id: () => `id${++n}`,
     hoy: () => '2026-12-18',
@@ -214,10 +215,10 @@ describe('del mensaje al pedido', () => {
     const p = { ...e.pedidos[0], pagos: [], pagosPorConfirmar: e.pedidos[0].pagosPorConfirmar } as unknown as Pedido;
     const pago = p.pagosPorConfirmar[0];
     expect(p.pagos).toHaveLength(0);
-    const confirmado = resolverPagoPendiente(p, pago.id, true, '2026-12-18T16:00:00Z', () => 'nuevo');
+    const confirmado = resolverPagoPendiente(p, pago.id, true, '2026-12-18T16:00:00Z');
     expect(confirmado.pagos).toMatchObject([{ monto: 40000, medio: 'Transferencia' }]);
     expect(confirmado.pagosPorConfirmar).toHaveLength(0);
-    expect(resolverPagoPendiente(p, pago.id, false, '2026-12-18T16:00:00Z', () => 'x').pagos).toHaveLength(0);
+    expect(resolverPagoPendiente(p, pago.id, false, '2026-12-18T16:00:00Z').pagos).toHaveLength(0);
   });
 
   it('una foto o un PDF se bajan sólo después del filtro y se mandan a la IA', async () => {
@@ -239,7 +240,22 @@ describe('del mensaje al pedido', () => {
     expect(e.pedidos).toHaveLength(0);
   });
 
-  it('un audio con pedido abierto se anota sin transcribir; sin pedido no se guarda', async () => {
+  it('un audio con pedido abierto se transcribe y suma al pedido; sin pedido ni se baja', async () => {
+    const e = entorno((q) => (q.tipo === 'audio' ? { trabajo: true, nota: 'Pide que sean 30 chapas', resumen: 'Corte láser de 30 chapas de 3 mm' } : LASER));
+    let bajadas = 0;
+    e.deps.descargar = async () => (bajadas++, { base64: 'AAAA', mimetype: 'audio/ogg; codecs=opus' });
+    e.deps.transcribir = async () => 'al final haceme treinta';
+    const audio = (id: string) => upsert(id, '', { message: { audioMessage: { seconds: 20, ptt: true } } });
+    await procesar(audio('B0'), e.deps);
+    expect(bajadas).toBe(0);
+    await procesar(upsert('B1', 'necesito presupuesto de corte laser'), e.deps);
+    await procesar(audio('B2'), e.deps);
+    expect(e.preguntas.at(-1)).toMatchObject({ tipo: 'audio', texto: 'al final haceme treinta' });
+    expect(e.pedidos[0].descripcion).toBe('Corte láser de 30 chapas de 3 mm');
+    expect(e.mensajes.at(-1)?.texto).toBe('[audio] al final haceme treinta');
+  });
+
+  it('un audio que no se pudo transcribir se anota igual; sin pedido no se guarda', async () => {
     const e = entorno(() => LASER);
     const audio = (id: string) => upsert(id, '', { message: { audioMessage: { seconds: 20, ptt: true } } });
     await procesar(audio('A0'), e.deps);

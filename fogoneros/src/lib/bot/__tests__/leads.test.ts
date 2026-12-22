@@ -134,6 +134,14 @@ describe('avisarLead', () => {
     await avisarLead(chat.id as string, false);
     expect(d.tablas.fg_chats[0].aviso_lead_at).toBeNull();
   });
+
+  it('el cron no arranca un aviso si ya no le da el tiempo, y no lo marca', async () => {
+    const chat = d.chat({ origen: 'instagram', creado: hace(5 * 60_000) });
+    d.mensaje(chat.id as string);
+    await avisarLeadsAtrasados(Date.now() - 70_000);
+    expect(h.enviarAviso).not.toHaveBeenCalled();
+    expect(d.tablas.fg_chats[0].aviso_lead_at).toBeNull();
+  });
 });
 
 describe('queSeguimiento', () => {

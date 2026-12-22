@@ -10,6 +10,7 @@ const TIMEOUT_MS = 15_000;
 // ffmpeg antes de responder.
 const TIMEOUT_ENVIO_MS = 45_000;
 const TIMEOUT_MEDIA_MS = 45_000;
+const TIMEOUT_ESTADO_AVISOS_MS = 5_000;
 const EVENTOS = ['MESSAGES_UPSERT', 'CONNECTION_UPDATE'];
 
 export type EstadoConexion = 'open' | 'connecting' | 'close' | 'inexistente' | 'desconocido';
@@ -22,6 +23,13 @@ export class EvolutionError extends Error {
   ) {
     super(`Evolution respondió ${status} en ${ruta}`);
     this.name = 'EvolutionError';
+  }
+}
+
+export class LineaDeAvisosCaida extends Error {
+  constructor(readonly estado: string) {
+    super(`La línea de avisos está ${estado}`);
+    this.name = 'LineaDeAvisosCaida';
   }
 }
 
@@ -73,6 +81,10 @@ export async function enviarAviso(numero: string, texto: string): Promise<void> 
   const nombre = process.env.AVISOS_INSTANCE;
   const clave = process.env.AVISOS_API_KEY;
   if (!nombre || !clave) throw new Error('Falta AVISOS_INSTANCE o AVISOS_API_KEY');
+  // Con la línea desvinculada el envío queda colgado 45 s y Vercel corta el cron con el aviso ya
+  // marcado como enviado (21/12: 59 corridas cortadas). Si no se pudo leer el estado, se intenta igual.
+  const estado = await leerEstado(encodeURIComponent(nombre), { apikey: clave, timeoutMs: TIMEOUT_ESTADO_AVISOS_MS }).catch(() => null);
+  if (estado === 'close' || estado === 'connecting') throw new LineaDeAvisosCaida(estado);
   await evoFetch(`/message/sendText/${encodeURIComponent(nombre)}`, {
     method: 'POST',
     body: { number: numero, text: texto },
@@ -129,11 +141,15 @@ export async function bajarMedia(crudo: unknown, timeoutMs = TIMEOUT_MEDIA_MS): 
   return { base64: cuerpo.base64, mimetype: typeof cuerpo.mimetype === 'string' ? cuerpo.mimetype : null };
 }
 
+async function leerEstado(nombre: string, opciones: Pick<Opciones, 'apikey' | 'timeoutMs'> = {}): Promise<EstadoConexion> {
+  const cuerpo = (await evoFetch(`/instance/connectionState/${nombre}`, opciones)) as { instance?: { state?: unknown } } | null;
+  const estado = cuerpo?.instance?.state;
+  return estado === 'open' || estado === 'connecting' || estado === 'close' ? estado : 'desconocido';
+}
+
 export async function estadoConexion(): Promise<EstadoConexion> {
   try {
-    const cuerpo = (await evoFetch(`/instance/connectionState/${instancia()}`)) as { instance?: { state?: unknown } } | null;
-    const estado = cuerpo?.instance?.state;
-    return estado === 'open' || estado === 'connecting' || estado === 'close' ? estado : 'desconocido';
+    return await leerEstado(instancia());
   } catch (error) {
     if (error instanceof EvolutionError && error.status === 404) return 'inexistente';
     console.error('[evolution] no pude leer el estado de la instancia', detalleError(error));

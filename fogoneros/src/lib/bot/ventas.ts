@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { detalleError, enviarAviso } from '@/lib/evolution';
 import type { Chat } from '@/lib/tipos';
 import { hoyEnArgentina } from './dia';
-import { destinosDelAviso, enLinea, numerosDe, PANEL_URL, telefonoLegible } from './leads';
+import { destinosDelAviso, enLinea, numerosDe, PANEL_URL, PLAZO_AVISOS_MS, telefonoLegible } from './leads';
 
 const MIN = 60 * 1000;
 // El aviso sale solo a los segundos de marcar la venta; si eso no corrió, lo levanta el cron.
@@ -83,7 +83,7 @@ export async function avisarCorreccion(chat: Pick<Chat, 'id' | 'nombre' | 'telef
   await mandarATodos(armarAvisoCorreccion(chat), chat.id);
 }
 
-export async function avisarVentasAtrasadas(): Promise<void> {
+export async function avisarVentasAtrasadas(inicioMs = Date.now()): Promise<void> {
   const ahora = Date.now();
   const { data, error } = await supabaseAdmin()
     .from('fg_chats')
@@ -97,6 +97,7 @@ export async function avisarVentasAtrasadas(): Promise<void> {
     return;
   }
   for (const { id } of data ?? []) {
+    if (Date.now() - inicioMs > PLAZO_AVISOS_MS) return;
     await avisarVenta(id).catch((falla) => console.error('[ventas] falló un aviso', { chatId: id, ...detalleError(falla) }));
   }
 }

@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   description: 'Los pedidos del taller de Metal Wailers: qué hay que hacer hoy, qué está frenado y qué falta cobrar.',
   applicationName: 'Pedidos MW',
   robots: { index: false, follow: false },
+  openGraph: { type: 'website', locale: 'es_AR', url: '/', siteName: 'Metal Wailers', title: 'Pedidos · Metal Wailers', description: 'Qué hay que hacer hoy, qué está frenado y qué falta cobrar.' },
+  twitter: { card: 'summary_large_image' },
   appleWebApp: { capable: true, title: 'Pedidos MW', statusBarStyle: 'black-translucent' },
 };
 

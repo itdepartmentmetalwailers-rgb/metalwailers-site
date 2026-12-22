@@ -4,11 +4,12 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Marca } from '@/components/ui/marca';
-import { IconoCampana, IconoChats, IconoCuenta, IconoInicio, IconoWhatsapp } from '@/components/ui/iconos';
+import { IconoCampana, IconoChats, IconoCuenta, IconoEnvios, IconoInicio, IconoWhatsapp } from '@/components/ui/iconos';
 
 const SECCIONES = [
   { href: '/', texto: 'Inicio', Icono: IconoInicio },
   { href: '/chats', texto: 'Chats', Icono: IconoChats },
+  { href: '/envios', texto: 'Envíos', Icono: IconoEnvios },
   { href: '/campana', texto: 'Campaña', Icono: IconoCampana },
   { href: '/whatsapp', texto: 'WhatsApp', Icono: IconoWhatsapp },
 ];
@@ -85,7 +86,7 @@ export function MarcoPanel({ ruta, banner, pieLateral, children }: Props & { rut
 
         <nav
           aria-label="Secciones"
-          className={`grid grid-cols-4 border-t border-linea bg-placa pb-[env(safe-area-inset-bottom)] md:hidden ${
+          className={`grid grid-cols-5 border-t border-linea bg-placa pb-[env(safe-area-inset-bottom)] md:hidden ${
             enConversacion ? 'hidden' : ''
           }`}
         >
@@ -96,7 +97,7 @@ export function MarcoPanel({ ruta, banner, pieLateral, children }: Props & { rut
                 key={href}
                 href={href}
                 aria-current={actual ? 'page' : undefined}
-                className={`flex min-h-16 flex-col items-center justify-center gap-0.5 text-[0.9375rem] font-semibold ${
+                className={`flex min-h-16 flex-col items-center justify-center gap-0.5 text-[0.875rem] font-semibold ${
                   actual ? 'text-brasa-texto' : 'text-tinta-2'
                 }`}
               >

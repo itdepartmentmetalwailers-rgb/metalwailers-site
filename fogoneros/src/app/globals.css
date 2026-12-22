@@ -308,7 +308,58 @@ dialog.hoja {
   }
 }
 
+/* Una sola vuelta de luz cuando cambia el precio del envío; la key la vuelve a montar. */
+.luz-envio {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  padding: 1.5px;
+  border-radius: inherit;
+  opacity: 0;
+  background: conic-gradient(from var(--giro-venta), transparent 0 250deg, rgb(255 255 255 / 0.55) 345deg, transparent 360deg);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: giro-venta 1200ms var(--ease-salida), luz-envio 1200ms linear;
+}
+
+@keyframes luz-envio {
+  0%,
+  70% {
+    opacity: 1;
+  }
+}
+
+.digito {
+  position: relative;
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.digito > b {
+  font-weight: inherit;
+  visibility: hidden;
+}
+
+.digito > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transition: transform 420ms var(--ease-salida);
+}
+
+.digito > span > span {
+  display: block;
+  height: 1em;
+  line-height: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .digito > span {
+    transition: none;
+  }
+
+  .luz-envio,
   .sugerencia-venta,
   .sugerencia-venta::before,
   .tarjeta-perdido,

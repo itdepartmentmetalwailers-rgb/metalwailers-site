@@ -29,7 +29,7 @@ describe('enviarAviso', () => {
     expect(envios()).toBe(0);
     const [url, init] = pedido.mock.calls.at(-1)!;
     expect(url).toBe('https://manager.theapexweb.com/api/agencia/avisos');
-    expect(JSON.parse(init.body)).toEqual({ cliente: 'fogoneros', numero: '549', texto: 'hola' });
+    expect(JSON.parse(init.body)).toEqual({ cliente: 'fogoneros-mw', numero: '549', texto: 'hola' });
   });
 
   it('si APEX lo rechaza, falla para que el cron lo reintente', async () => {

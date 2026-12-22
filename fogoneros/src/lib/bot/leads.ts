@@ -19,6 +19,8 @@ const AVISO_TARDIO_MS = 3 * MIN;
 // Más viejo que esto no se avisa: un aviso de un lead de ayer ya no sirve.
 const AVISO_VENTANA_MS = 6 * HORA;
 const AVISOS_POR_CORRIDA = 10;
+// Un envío puede tardar 45 s y el cron muere a los 120: uno que arranca más tarde queda marcado sin salir.
+export const PLAZO_AVISOS_MS = 65_000;
 
 // Los plazos los fijó Santi el 16/12: a los 2 días de la última actividad, 2 días después y
 // una semana después. Pasada otra semana sin respuesta queda "No responde".
@@ -210,7 +212,7 @@ export async function avisarLead(chatId: string, tardio: boolean): Promise<void>
   }
 }
 
-export async function avisarLeadsAtrasados(): Promise<void> {
+export async function avisarLeadsAtrasados(inicioMs = Date.now()): Promise<void> {
   const ahora = Date.now();
   const { data, error } = await supabaseAdmin()
     .from('fg_chats')
@@ -225,6 +227,7 @@ export async function avisarLeadsAtrasados(): Promise<void> {
     return;
   }
   for (const { id } of data ?? []) {
+    if (Date.now() - inicioMs > PLAZO_AVISOS_MS) return;
     await avisarLead(id, true).catch((falla) => console.error('[leads] falló un aviso', { chatId: id, ...detalleError(falla) }));
   }
 }

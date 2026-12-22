@@ -54,8 +54,8 @@ async function repararColgadas(): Promise<void> {
 
 // Ventas, lectura de interés y señales no mandan nada al cliente: corren aunque el bot esté
 // en sólo escuchar, y una falla de una no frena a las otras.
-async function cerrarLaVuelta(): Promise<void> {
-  await avisarVentasAtrasadas();
+async function cerrarLaVuelta(inicioMs: number): Promise<void> {
+  await avisarVentasAtrasadas(inicioMs);
   await leerInteres().catch((error) => console.error('[cron] falló la lectura de interés', detalleError(error)));
   await mandarSenales().catch((error) => console.error('[cron] fallaron las señales', detalleError(error)));
 }
@@ -67,7 +67,7 @@ export async function correrCron(inicioMs: number): Promise<number> {
   await repararColgadas();
   await revocarBorrados().catch((error) => console.error('[cron] fallaron los borrados', detalleError(error)));
   if (SOLO_ESCUCHAR) {
-    await cerrarLaVuelta();
+    await cerrarLaVuelta(inicioMs);
     return 0;
   }
   await avisarDemorados();
@@ -87,10 +87,10 @@ export async function correrCron(inicioMs: number): Promise<number> {
   });
 
   // Después de los turnos: el aviso dice si el bot tomó la charla.
-  await avisarLeadsAtrasados();
+  await avisarLeadsAtrasados(inicioMs);
   await retomarAgendados().catch((error) => console.error('[cron] falló el retomar', detalleError(error)));
   await seguirLeads().catch((error) => console.error('[cron] falló el seguimiento', detalleError(error)));
   await pedirResenas().catch((error) => console.error('[cron] falló el pedido de reseñas', detalleError(error)));
-  await cerrarLaVuelta();
+  await cerrarLaVuelta(inicioMs);
   return resultados.length;
 }

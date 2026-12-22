@@ -87,6 +87,13 @@ describe('avisarVenta', () => {
     await avisarVentasAtrasadas();
     expect(d.tablas.fg_chats[0].venta_aviso_at).not.toBeNull();
   });
+
+  it('el cron no arranca un aviso si ya no le da el tiempo, y no lo marca', async () => {
+    d.chat({ venta_at: new Date(Date.now() - 5 * 60_000).toISOString() });
+    await avisarVentasAtrasadas(Date.now() - 70_000);
+    expect(enviarAviso).not.toHaveBeenCalled();
+    expect(d.tablas.fg_chats[0].venta_aviso_at).toBeNull();
+  });
 });
 
 describe('lectura de interés', () => {

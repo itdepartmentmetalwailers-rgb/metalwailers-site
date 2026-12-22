@@ -61,6 +61,15 @@ describe('estimar', () => {
 });
 
 describe('buscarLocalidad', () => {
+  it('entiende los lugares como los nombra la gente', () => {
+    expect(buscar('capital')?.nombre).toBe('Ciudad de Buenos Aires');
+    expect(buscar('CABA')?.provincia).toBe('CABA');
+    expect(buscar('la boca')?.nombre).toBe('Boca');
+    expect(buscar('bariloche')?.provincia).toBe('Río Negro');
+    expect(buscar('san martin')?.partido).toBe('General San Martín');
+    for (const q of ['nordelta', 'parque leloir', 'mar de las pampas']) expect(buscar(q)?.provincia).toBe('Buenos Aires');
+  });
+
   it('ignora tildes y pone primero la que más se usa', () => {
     expect(buscar('cordoba')).toMatchObject({ nombre: 'Córdoba', provincia: 'Córdoba' });
     expect(buscar('moron')).toMatchObject({ partido: 'Morón' });

@@ -110,8 +110,11 @@ export const sinTildes = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, ''
 
 const CAPITALES = new Set(['La Plata', 'Córdoba', 'Santa Fe', 'Rosario', 'Mar del Plata', 'Bahía Blanca', 'Mendoza', 'Salta', 'San Miguel de Tucumán', 'San Salvador de Jujuy', 'San Fernando del Valle de Catamarca', 'La Rioja', 'San Juan', 'San Luis', 'Santa Rosa', 'Neuquén', 'Viedma', 'Rawson', 'Río Gallegos', 'Ushuaia', 'Paraná', 'Corrientes', 'Resistencia', 'Formosa', 'Posadas', 'Santiago del Estero']);
 
+const APODOS: Record<string, string> = { capital: 'ciudad de buenos aires', 'capital federal': 'ciudad de buenos aires', caba: 'ciudad de buenos aires', baires: 'ciudad de buenos aires', bariloche: 'san carlos de bariloche', mardel: 'mar del plata', 'la boca': 'boca', maschwitz: 'ingeniero maschwitz', pacheco: 'general pacheco' };
+
 export function buscarLocalidad(texto: string, todas: Localidad[], cuantas = 6): Localidad[] {
-  const q = sinTildes(texto);
+  const escrito = sinTildes(texto);
+  const q = APODOS[escrito] ?? escrito;
   if (q.length < 2) return [];
   const puntos: [number, number, Localidad][] = [];
   for (const l of todas) {

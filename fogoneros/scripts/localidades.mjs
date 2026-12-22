@@ -18,6 +18,15 @@ for (const l of localidades) {
   vistas.set(clave, [...iguales, fila]);
   filas.push(fila);
 }
+// Lugares que la gente nombra y el listado oficial no trae.
+filas.push(
+  ['Nordelta', 'Tigre', 'Buenos Aires', -34.402, -58.65],
+  ['Parque Leloir', 'Ituzaingó', 'Buenos Aires', -34.623, -58.68],
+  ['San Martín', 'General San Martín', 'Buenos Aires', -34.576, -58.537],
+  ['Mar de las Pampas', 'Villa Gesell', 'Buenos Aires', -37.328, -57.023],
+  ['Las Gaviotas', 'Villa Gesell', 'Buenos Aires', -37.334, -57.028],
+  ['Mar Azul', 'Villa Gesell', 'Buenos Aires', -37.341, -57.034],
+);
 filas.sort((a, b) => a[0].localeCompare(b[0], 'es') || a[2].localeCompare(b[2], 'es'));
 writeFileSync('public/localidades.json', JSON.stringify(filas));
 console.log(filas.length, 'localidades');

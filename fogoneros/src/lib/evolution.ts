@@ -89,7 +89,7 @@ async function enviarAvisoPorApex(numero: string, texto: string, estado: string)
   const respuesta = await fetch(AVISOS_APEX_URL, {
     method: 'POST',
     headers: { authorization: `Bearer ${clave}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ cliente: 'fogoneros', numero, texto }),
+    body: JSON.stringify({ cliente: 'fogoneros-mw', numero, texto }),
     signal: AbortSignal.timeout(TIMEOUT_MEDIA_MS),
   });
   if (!respuesta.ok) throw new EvolutionError(respuesta.status, null, 'avisos por APEX');

@@ -1,6 +1,6 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
-import { ESTADOS, diasEntre, hoyEnArgentina, resolverPagoPendiente, sumarDias, type Estado, type Etapa, type Movimiento, type Pago, type PagoPendiente, type Pedido } from './pedidos';
+import { ESTADOS, diasEntre, hoyEnArgentina, reabrirComprobante, resolverPagoPendiente, sumarDias, type Estado, type Etapa, type Movimiento, type Pago, type PagoPendiente, type Pedido } from './pedidos';
 
 export type Fila = {
   id: string;
@@ -145,17 +145,21 @@ export async function guardarPedido(p: Omit<Pedido, 'pagosPorConfirmar'>): Promi
   }
 }
 
-export async function resolverPago(pedidoId: string, pagoId: string, confirmar: boolean, nuevoId: () => string): Promise<Pedido | null> {
+async function cambiarPagos(pedidoId: string, cambio: (p: Pedido) => Pedido): Promise<boolean> {
   const db = base();
   const { data, error } = await db.from('mw_pedidos').select(COLUMNAS).eq('id', pedidoId).maybeSingle();
-  if (error || !data) return null;
+  if (error || !data) return false;
   const antes = aPedido(data as Fila);
-  const despues = resolverPagoPendiente(antes, pagoId, confirmar, new Date().toISOString(), nuevoId);
-  if (despues === antes) return antes;
+  const despues = cambio(antes);
+  if (despues === antes) return true;
   const { error: e2 } = await db
     .from('mw_pedidos')
     .update({ pagos: despues.pagos, pagos_por_confirmar: despues.pagosPorConfirmar, historial: despues.historial, updated_at: new Date().toISOString() })
     .eq('id', pedidoId);
   if (e2) throw new Error(`No se pudo resolver el pago: ${e2.message}`);
-  return despues;
+  return true;
 }
+
+export const resolverPago = (pedidoId: string, pagoId: string, confirmar: boolean) => cambiarPagos(pedidoId, (p) => resolverPagoPendiente(p, pagoId, confirmar, new Date().toISOString()));
+
+export const reabrirPago = (pedidoId: string, pendiente: PagoPendiente) => cambiarPagos(pedidoId, (p) => reabrirComprobante(p, pendiente, new Date().toISOString()));

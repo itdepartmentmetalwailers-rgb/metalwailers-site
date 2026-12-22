@@ -3,6 +3,7 @@ import { clasificar } from '@/lib/clasificador';
 import { almacen } from '@/lib/entrada-base';
 import { procesar } from '@/lib/procesar';
 import { hoyEnArgentina } from '@/lib/pedidos';
+import { transcribir } from '@/lib/transcribir';
 import { descargarMedia } from '@/lib/whatsapp';
 
 export const maxDuration = 60;
@@ -27,6 +28,7 @@ export async function POST(req: Request) {
       almacen,
       clasificar,
       descargar: descargarMedia,
+      transcribir,
       ahora: () => new Date(),
       id: () => crypto.randomUUID(),
       hoy: hoyEnArgentina,

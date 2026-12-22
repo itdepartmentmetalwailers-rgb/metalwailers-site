@@ -150,12 +150,30 @@ export function anotarPago(p: Pedido, pago: Pago, ahora: string): Pedido {
   return { ...p, pagos: [...p.pagos, pago], historial: anotar(p, `Pago de ${plata(pago.monto)} (${pago.medio.toLowerCase()})`, ahora) };
 }
 
-export function resolverPagoPendiente(p: Pedido, pagoId: string, confirmar: boolean, ahora: string, nuevoId: () => string): Pedido {
+export function resolverPagoPendiente(p: Pedido, pagoId: string, confirmar: boolean, ahora: string): Pedido {
   const pendiente = p.pagosPorConfirmar.find((x) => x.id === pagoId);
   if (!pendiente) return p;
   const resto = p.pagosPorConfirmar.filter((x) => x.id !== pagoId);
   if (!confirmar) return { ...p, pagosPorConfirmar: resto, historial: anotar(p, `Se descartó el comprobante de ${plata(pendiente.monto)}`, ahora) };
-  return anotarPago({ ...p, pagosPorConfirmar: resto }, { id: nuevoId(), monto: pendiente.monto, fecha: pendiente.fecha, medio: 'Transferencia' }, ahora);
+  return anotarPago({ ...p, pagosPorConfirmar: resto }, { id: pendiente.id, monto: pendiente.monto, fecha: pendiente.fecha, medio: 'Transferencia' }, ahora);
+}
+
+// El pago confirmado lleva el mismo id que su comprobante: así deshacer sabe cuál sacar.
+export function reabrirComprobante(p: Pedido, pendiente: PagoPendiente, ahora: string): Pedido {
+  if (p.pagosPorConfirmar.some((x) => x.id === pendiente.id)) return p;
+  return { ...p, pagos: p.pagos.filter((x) => x.id !== pendiente.id), pagosPorConfirmar: [...p.pagosPorConfirmar, pendiente], historial: anotar(p, `El comprobante de ${plata(pendiente.monto)} volvió a quedar por confirmar`, ahora) };
+}
+
+// Lo que llega del servidor reemplaza a lo que hay en pantalla, salvo los pedidos tocados después de pedirlo:
+// esa respuesta salió antes del cambio y lo borraría de la vista.
+export function mezclar(locales: Pedido[], llegados: Pedido[], tocados: ReadonlySet<string>): Pedido[] {
+  if (tocados.size === 0) return llegados;
+  const local = new Map(locales.map((p) => [p.id, p]));
+  const vinieron = new Set(llegados.map((p) => p.id));
+  return [
+    ...locales.filter((p) => tocados.has(p.id) && !vinieron.has(p.id)),
+    ...llegados.flatMap((p) => (tocados.has(p.id) ? (local.has(p.id) ? [local.get(p.id)!] : []) : [p])),
+  ];
 }
 
 export function quitarPago(p: Pedido, pagoId: string, ahora: string): Pedido {

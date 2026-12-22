@@ -3,8 +3,8 @@
 import { Banknote, House, LayoutList, LogOut, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { guardar, resolverComprobante, salir, whatsapp } from '@/app/acciones';
-import { NOMBRE_ESTADO, armarInicio, cambiarEstado, type Estado, type Pedido, type Tablero } from '@/lib/pedidos';
+import { guardar, reabrirComprobante as reabrir, resolverComprobante, salir, whatsapp } from '@/app/acciones';
+import { NOMBRE_ESTADO, armarInicio, cambiarEstado, mezclar, reabrirComprobante, resolverPagoPendiente, type Estado, type Pedido, type Tablero } from '@/lib/pedidos';
 import type { EstadoWa } from '@/lib/whatsapp';
 import { Detalle, Frenar, Nuevo } from './hoja';
 import { Cobros, Inicio, LogoWhatsApp, Pedidos } from './vistas';
@@ -69,16 +69,25 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
     ref.current = pedidos;
   }, [pedidos]);
 
-  // Lo que llega del servidor (otra persona cargó algo) reemplaza lo local; sólo se pide con la cola vacía.
-  const [llegado, setLlegado] = useState(inicial);
-  if (llegado !== inicial) {
-    setLlegado(inicial);
-    setPedidos(inicial);
-  }
+  const tocados = useRef(new Map<string, number>());
+  const pedidoAl = useRef(0);
+  const tocar = useCallback((id: string) => void tocados.current.set(id, Date.now()), []);
+
+  useEffect(() => {
+    const recientes = new Set(cola.current.keys());
+    for (const [id, al] of tocados.current) {
+      if (al >= pedidoAl.current) recientes.add(id);
+      else tocados.current.delete(id);
+    }
+    queueMicrotask(() => setPedidos((lista) => mezclar(lista, inicial, recientes)));
+  }, [inicial]);
 
   useEffect(() => {
     const alVolver = () => {
-      if (document.visibilityState === 'visible' && cola.current.size === 0) router.refresh();
+      if (document.visibilityState === 'visible' && cola.current.size === 0) {
+        pedidoAl.current = Date.now();
+        router.refresh();
+      }
     };
     document.addEventListener('visibilitychange', alVolver);
     // Lo que entra por WhatsApp aparece solo: se vuelve a pedir cada pocos segundos mientras la pestaña se ve.
@@ -152,16 +161,17 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
   }, []);
 
   const poner = useCallback((p: Pedido) => {
+    tocar(p.id);
     medir();
     setPedidos((lista) => (lista.some((x) => x.id === p.id) ? lista.map((x) => (x.id === p.id ? p : x)) : [p, ...lista]));
-  }, [medir]);
+  }, [medir, tocar]);
 
   // Los guardados de un mismo pedido salen en fila: si llegaran cruzados, ganaría el viejo.
-  const mandar = useCallback(
-    (p: Pedido, alFallar: () => void) => {
-      const antes = cola.current.get(p.id) ?? Promise.resolve();
+  const encolar = useCallback(
+    (id: string, tarea: () => Promise<{ ok: boolean }>, alFallar: () => void) => {
+      const antes = cola.current.get(id) ?? Promise.resolve();
       const esta: Promise<unknown> = antes
-        .then(() => guardar(p))
+        .then(tarea)
         .then((r) => {
           if (!r.ok) throw new Error('no guardó');
         })
@@ -170,12 +180,14 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
           avisar('No se guardó. Revisá la conexión y probá de nuevo');
         })
         .finally(() => {
-          if (cola.current.get(p.id) === esta) cola.current.delete(p.id);
+          tocar(id);
+          if (cola.current.get(id) === esta) cola.current.delete(id);
         });
-      cola.current.set(p.id, esta);
+      cola.current.set(id, esta);
     },
-    [avisar],
+    [avisar, tocar],
   );
+  const mandar = useCallback((p: Pedido, alFallar: () => void) => encolar(p.id, () => guardar(p), alFallar), [encolar]);
 
   const aplicar = useCallback(
     (siguiente: Pedido, texto: string) => {
@@ -197,24 +209,28 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
 
   const resolverPago = useCallback(
     (pedido: Pedido, pagoId: string, confirmar: boolean) => {
-      (cola.current.get(pedido.id) ?? Promise.resolve())
-        .then(() => resolverComprobante(pedido.id, pagoId, confirmar))
-        .then((r) => {
-          if (!r) throw new Error('no se pudo');
-          poner(r);
-          avisar(confirmar ? 'Pago confirmado' : 'Comprobante descartado');
-        })
-        .catch(() => avisar('No se pudo. Probá de nuevo'));
+      const pendiente = pedido.pagosPorConfirmar.find((x) => x.id === pagoId);
+      if (!pendiente) return;
+      const resuelto = resolverPagoPendiente(pedido, pagoId, confirmar, new Date().toISOString());
+      poner(resuelto);
+      encolar(pedido.id, () => resolverComprobante(pedido.id, pagoId, confirmar), () => poner(pedido));
+      avisar(confirmar ? 'Pago confirmado' : 'Comprobante descartado', () => {
+        const actual = ref.current.find((x) => x.id === pedido.id) ?? resuelto;
+        poner(reabrirComprobante(actual, pendiente, new Date().toISOString()));
+        encolar(pedido.id, () => reabrir(pedido.id, pendiente), () => poner(actual));
+        avisar('Deshecho');
+      });
     },
-    [avisar, poner],
+    [avisar, encolar, poner],
   );
 
   const quitar = useCallback(
     (id: string) => {
+      tocar(id);
       medir();
       setPedidos((lista) => lista.filter((x) => x.id !== id));
     },
-    [medir],
+    [medir, tocar],
   );
 
   const crear = useCallback(
@@ -234,6 +250,8 @@ export function Panel({ inicial, hoy, demo }: { inicial: Pedido[]; hoy: string; 
   );
 
   const cerrar = useCallback(() => {
+    // Con Escape o el "atrás" del celular el campo no pierde el foco, y lo recién escrito se guarda al salir de él.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     setCerrando(true);
     setTimeout(() => {
       setHoja(null);

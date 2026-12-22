@@ -36,6 +36,7 @@
 
 @layer base {
 html {
+  scrollbar-gutter: stable;
   scroll-behavior: smooth;
   background: var(--color-fondo);
   color: var(--color-tinta);
@@ -273,6 +274,8 @@ button {
 
 /* Chips que se eligen */
 .chip {
+  position: relative;
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -619,6 +622,16 @@ button {
 button.dato:active {
   transform: scale(0.95);
   transition-duration: 80ms;
+}
+
+button.dato {
+  position: relative;
+}
+
+button.dato::after {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
 }
 
 .dato[data-tono="tarde"] {

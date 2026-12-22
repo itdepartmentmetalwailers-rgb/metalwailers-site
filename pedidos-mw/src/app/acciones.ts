@@ -1,10 +1,10 @@
 'use server';
 
 import { z } from 'zod';
-import { guardarPedido, resolverPago } from '@/lib/base';
+import { guardarPedido, reabrirPago, resolverPago } from '@/lib/base';
 import { claveDeTexto } from '@/lib/entrada';
 import { excluirChat, listarExcluidos, quitarExcluido } from '@/lib/entrada-base';
-import { ESTADOS, linkWhatsApp, type Pedido } from '@/lib/pedidos';
+import { ESTADOS, linkWhatsApp, type PagoPendiente, type Pedido } from '@/lib/pedidos';
 import { desvincularWhatsApp, estadoWhatsApp, vincularWhatsApp, type Vinculo } from '@/lib/whatsapp';
 import { abrirSesion, cerrarSesion, claveCorrecta, haySesion } from '@/lib/sesion';
 
@@ -55,13 +55,26 @@ export async function salir(): Promise<void> {
   await cerrarSesion();
 }
 
-export async function resolverComprobante(pedidoId: string, pagoId: string, confirmar: boolean): Promise<Pedido | null> {
-  if (!(await haySesion()) || !z.uuid().safeParse(pedidoId).success || typeof pagoId !== 'string' || pagoId.length > 40) return null;
+export async function resolverComprobante(pedidoId: string, pagoId: string, confirmar: boolean): Promise<{ ok: boolean }> {
+  if (!(await haySesion()) || !z.uuid().safeParse(pedidoId).success || typeof pagoId !== 'string' || pagoId.length > 40) return { ok: false };
   try {
-    return await resolverPago(pedidoId, pagoId, confirmar === true, () => crypto.randomUUID());
+    return { ok: await resolverPago(pedidoId, pagoId, confirmar === true) };
   } catch (e) {
     console.error('[pedidos] no se resolvió el comprobante', e);
-    return null;
+    return { ok: false };
+  }
+}
+
+const comprobante = z.object({ id: z.string().max(40), monto, fecha, banco: z.string().max(60).nullable() });
+
+export async function reabrirComprobante(pedidoId: string, pendiente: PagoPendiente): Promise<{ ok: boolean }> {
+  const leido = comprobante.safeParse(pendiente);
+  if (!(await haySesion()) || !z.uuid().safeParse(pedidoId).success || !leido.success) return { ok: false };
+  try {
+    return { ok: await reabrirPago(pedidoId, leido.data) };
+  } catch (e) {
+    console.error('[pedidos] no se reabrió el comprobante', e);
+    return { ok: false };
   }
 }
 

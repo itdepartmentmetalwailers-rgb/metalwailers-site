@@ -125,7 +125,11 @@ export const almacen: Almacen = {
   },
 
   async guardarConexion(estado, motivo) {
-    const { error } = await base().from('mw_wa_conexion').upsert({ id: true, estado, motivo, at: new Date().toISOString() }, { onConflict: 'id' });
+    const tabla = base().from('mw_wa_conexion');
+    const fila = { estado, motivo, at: new Date().toISOString() };
+    // La fila existe sólo si alguna vez se conectó: un QR que venció sin escanear también avisa "close"
+    // y no puede hacer que el panel diga que se cayó algo que nunca se vinculó.
+    const { error } = estado === 'open' ? await tabla.upsert({ id: true, ...fila }, { onConflict: 'id' }) : await tabla.update(fila).eq('id', true);
     falla('guardar la conexión', error);
   },
 };

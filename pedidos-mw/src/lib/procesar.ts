@@ -45,6 +45,7 @@ export type Deps = {
   almacen: Almacen;
   clasificar(q: Pregunta): Promise<Clasificacion>;
   descargar(crudo: unknown): Promise<Adjunto | null>;
+  transcribir(audio: Adjunto): Promise<string | null>;
   ahora(): Date;
   id(): string;
   hoy(d: Date): string;
@@ -64,14 +65,21 @@ async function adjuntoDe(m: Entrante, d: Deps): Promise<Adjunto | null> {
   return { base64: a.base64, mimetype: tipo };
 }
 
-async function uno(m: Entrante, d: Deps): Promise<Resultado> {
+async function loQueDijo(m: Entrante, d: Deps): Promise<string> {
+  const a = await d.descargar(m.crudo);
+  return ((a && (await d.transcribir(a))) || '').trim().slice(0, 2000);
+}
+
+async function uno(crudo: Entrante, d: Deps): Promise<Resultado> {
+  let m = crudo;
   const [bloqueado, abierto] = await Promise.all([d.almacen.chatBloqueado(m.chat), d.almacen.pedidoAbierto(m.chat)]);
   const accion = prefiltro(m, { bloqueado, abierto: abierto != null });
   if (accion === 'ignorar') return 'ignorado';
   const ahora = d.ahora();
   const hoy = d.hoy(ahora);
 
-  if (accion === 'registrar' && abierto) {
+  if (accion === 'registrar' && abierto) m = { ...m, texto: await loQueDijo(m, d) };
+  if (accion === 'registrar' && abierto && !m.texto) {
     await d.almacen.actualizarPedido(abierto.id, sumarAudio(abierto, m), { id: m.id, chat: m.chat, deSanti: m.deSanti, tipo: 'audio', texto: `[audio ${m.segundos || '?'} s]`, at: m.at });
     return 'sumado';
   }

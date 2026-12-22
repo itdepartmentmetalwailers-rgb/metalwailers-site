@@ -77,6 +77,24 @@ export async function enviarTexto(numero: string, texto: string, delayMs = 0): P
   return waIdDe(cuerpo);
 }
 
+const AVISOS_APEX_URL = 'https://manager.theapexweb.com/api/agencia/avisos';
+// Manuel, 22/12: los del 21 no se mandan y Santi los vuelve a recibir desde la mañana siguiente.
+const APEX_DESDE_MS = Date.parse('2026-12-22T08:00:00-03:00');
+
+// Mientras insights-bot esté desvinculada, el aviso sale por la línea de APEX (plantilla paga).
+// Apenas se vuelve a vincular, sale otra vez por ahí solo.
+async function enviarAvisoPorApex(numero: string, texto: string, estado: string): Promise<void> {
+  const clave = process.env.APEX_SENALES_CLAVE?.trim();
+  if (!clave || Date.now() < APEX_DESDE_MS) throw new LineaDeAvisosCaida(estado);
+  const respuesta = await fetch(AVISOS_APEX_URL, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${clave}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ cliente: 'fogoneros', numero, texto }),
+    signal: AbortSignal.timeout(TIMEOUT_MEDIA_MS),
+  });
+  if (!respuesta.ok) throw new EvolutionError(respuesta.status, null, 'avisos por APEX');
+}
+
 export async function enviarAviso(numero: string, texto: string): Promise<void> {
   const nombre = process.env.AVISOS_INSTANCE;
   const clave = process.env.AVISOS_API_KEY;
@@ -84,7 +102,7 @@ export async function enviarAviso(numero: string, texto: string): Promise<void> 
   // Con la línea desvinculada el envío queda colgado 45 s y Vercel corta el cron con el aviso ya
   // marcado como enviado (21/12: 59 corridas cortadas). Si no se pudo leer el estado, se intenta igual.
   const estado = await leerEstado(encodeURIComponent(nombre), { apikey: clave, timeoutMs: TIMEOUT_ESTADO_AVISOS_MS }).catch(() => null);
-  if (estado === 'close' || estado === 'connecting') throw new LineaDeAvisosCaida(estado);
+  if (estado === 'close' || estado === 'connecting') return enviarAvisoPorApex(numero, texto, estado);
   await evoFetch(`/message/sendText/${encodeURIComponent(nombre)}`, {
     method: 'POST',
     body: { number: numero, text: texto },

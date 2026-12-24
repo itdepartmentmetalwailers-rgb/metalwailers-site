@@ -11,7 +11,7 @@ export function BotonSonido() {
   if (!hay) return null;
   return (
     <button className={s.boton} data-ancho={nuevo && estado === 'no'} aria-pressed={estado === 'si'} aria-label={estado === 'si' ? 'Apagar el sonido' : 'Activar el sonido'} onClick={() => { setNuevo(false); void sonido.alternar(); }}>
-      <span className={s.barras} aria-hidden="true"><i /><i /><i /><i /></span><span className={s.texto} aria-hidden="true">Activar sonido</span>
+      <span className={s.barras} aria-hidden="true"><i /><i /><i /><i /></span><span className={s.texto} aria-hidden="true"><span className={s.largo}>Activar sonido</span><span className={s.corto}>Sonido</span></span>
     </button>
   );
 }

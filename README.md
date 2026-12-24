@@ -33,6 +33,8 @@ No lleva variables de entorno.
 - `docs/public/google51384cbe44727ab8.html` y `docs/public/BingSiteAuth.xml` son la verificación del dominio en Google y en Bing.
 - Las rutas `/`, `/servicios`, `/contacto` y `/sobre-nosotros` son las que tienen los anuncios y Google.
 - El formulario abre WhatsApp con el mensaje armado y además anota la consulta en el panel (`crm.metalwailers.com/api/consultas`). El código `Pedido web XXXXXXXX` del mensaje es lo que une las dos cosas: si cambia de formato acá, cambia en el panel.
+- A Analytics llega sólo lo que escucha el contenedor de Google (`GTM-MJP9DZHK`), con esos nombres de campo. Los que usa esta página: `nav_click` (`element`, `element_text`, `to_route`), `social_click` (`network`, `placement`, `url`) y `generate_lead` (`form_id`, `service`), todos con `route`. `social_click` está marcado como conversión: se manda sólo cuando alguien termina el formulario. Los cambios de página los cuenta Analytics solo.
+- El pedido se guarda en el equipo de la persona hasta que el panel lo recibe (`docs/src/lib/envio.ts`): si no hay conexión, sale solo al volver. Si se cambia ahí cuánto queda guardado, cambia también lo que dice `docs/src/app/privacidad`.
 - Nada de fotos ni datos inventados del taller: espesores, máquinas, clientes y certificaciones se suman cuando los pasa el taller.
 
 ## El resto de la raíz

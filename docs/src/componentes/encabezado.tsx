@@ -1,6 +1,7 @@
 'use client';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { sonido } from '@/cine/sonido';
 import { TALLER } from '@/lib/datos';
 import { frenar } from '@/lib/desplazamiento';
 import { tocoMenu } from '@/lib/medicion';
@@ -29,7 +30,8 @@ export function Encabezado() {
       // Escribir el mismo valor también despierta al observador de abajo: sin esta comparación se llama a sí mismo en cada cuadro.
       const tema = zona?.dataset.tema ?? 'claro'; if (c.dataset.tema !== tema) c.dataset.tema = tema;
       c.dataset.suelto = String(y < 24 || zona?.hasAttribute('data-suelto') || false);
-      if (y < 120) c.dataset.oculto = 'false'; else if (baja) c.dataset.oculto = 'true'; else if (sube) c.dataset.oculto = 'false';
+      // Con el sonido prendido no se esconde: ahí está el botón para apagarlo.
+      if (y < 120 || sonido.estado() === 'si') c.dataset.oculto = 'false'; else if (baja) c.dataset.oculto = 'true'; else if (sube) c.dataset.oculto = 'false';
       if (baja || sube) antes = y;
     };
     const pedir = () => { pedido ||= requestAnimationFrame(leer); };
@@ -37,7 +39,8 @@ export function Encabezado() {
     const m = new MutationObserver(pedir);
     m.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-tema'] });
     addEventListener('scroll', pedir, { passive: true }); addEventListener('resize', pedir);
-    return () => { cancelAnimationFrame(pedido); m.disconnect(); removeEventListener('scroll', pedir); removeEventListener('resize', pedir); };
+    const callar = sonido.suscribir(pedir);
+    return () => { cancelAnimationFrame(pedido); m.disconnect(); callar(); removeEventListener('scroll', pedir); removeEventListener('resize', pedir); };
   }, [ruta]);
 
   // El menú suma una entrada al historial: el botón "atrás" del celular lo cierra en vez de irse de la página.

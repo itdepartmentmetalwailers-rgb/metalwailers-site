@@ -11,7 +11,7 @@ import { SITIO } from '@/lib/datos';
 import s from './servicios.module.css';
 
 export const metadata: Metadata = {
-  title: 'Servicios de corte, plegado, soldadura y pintura a horno',
+  title: 'Servicios de corte, plegado, soldadura y pintura',
   description: 'Corte láser y plasma, guillotinado, punzonado, plegado, curvado, cilindrado, soldadura y pintura a horno en un mismo taller de El Talar, Tigre.',
   ...fichaDe('/servicios'),
 };

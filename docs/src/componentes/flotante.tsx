@@ -28,7 +28,8 @@ export function Flotante() {
     ancho(); leer();
     document.fonts?.ready.then(ancho);
     addEventListener('scroll', pedir, { passive: true }); addEventListener('resize', ancho);
-    return () => { cancelAnimationFrame(pedido); removeEventListener('scroll', pedir); removeEventListener('resize', ancho); };
+    const ro = new ResizeObserver(pedir); mandos.forEach((m) => ro.observe(m));
+    return () => { cancelAnimationFrame(pedido); ro.disconnect(); removeEventListener('scroll', pedir); removeEventListener('resize', ancho); };
   }, [ruta]);
 
   if (!va) return null;

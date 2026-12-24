@@ -12,7 +12,7 @@ void main(){
   vec2 b=vec2(asp*.5-.078,.418); float d=chapa(p,b,.075);
   vec2 hs=b-vec2(.075); vec2 ph=abs(p)-hs; float hoyo=length(ph)-.021; vec2 dirH=normalize(ph*sign(p)+1e-5);
   float solido=max(d,-hoyo), a=smoothstep(px,-px,solido);
-  float sombra=exp(-max(chapa(p-vec2(.006,-.028),b,.075),0.)*38.)*.42 + exp(-max(chapa(p-vec2(.0,-.008),b,.075),0.)*150.)*.3;
+  float sombra=exp(-pow(max(chapa(p-vec2(.004,-.036),b-.03,.075),0.)/.05,1.3))*.42 + exp(-max(chapa(p-vec2(0.,-.01),b-.006,.075),0.)*110.)*.25;
   vec2 bo=vec2(asp,1.)*.5-abs(p); sombra*=smoothstep(0.,.07,min(bo.x,bo.y));
 
   float corte=(p.x+p.y*.277)/asp+.5, k=smoothstep(-.004,.004,uMezcla*1.24-.12-corte), filo=exp(-abs(uMezcla*1.24-.12-corte)*90.)*step(.001,uMezcla)*step(uMezcla,.999);

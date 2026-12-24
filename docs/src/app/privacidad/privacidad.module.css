@@ -1,8 +1,0 @@
-.privacidad { padding-top: calc(var(--alto-encabezado) + 52px); }
-.hoja { width: min(100% - 2 * var(--margen), 680px); margin-inline: auto; }
-.hoja > :global(.bajada) { margin-top: 18px; }
-.hoja h2 { margin-top: 44px; font-family: var(--f-titulo); font-stretch: 116%; font-weight: 640; font-size: 23px; letter-spacing: -.02em; }
-.hoja p:not(:global(.bajada)) { margin-top: 12px; text-wrap: pretty; }
-.hoja a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.fecha { margin-top: 48px !important; font-size: 15px; color: var(--segundo); }
-@media (min-width: 900px) { .privacidad { padding-top: calc(var(--alto-encabezado) + 104px); } }

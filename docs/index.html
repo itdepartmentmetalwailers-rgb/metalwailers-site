@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="/">
+
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+  j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+  'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+  })(window,document,'script','dataLayer','GTM-MJP9DZHK');</script>
+  <!-- End Google Tag Manager -->
+
+  <!-- Debug: log de dataLayer -->
+  <script>
+    window.__GTM_DEBUG = true;
+    (function () {
+      window.dataLayer = window.dataLayer || [];
+      const _push = dataLayer.push;
+      dataLayer.push = function () {
+        const evt = arguments[0];
+        if (window.__GTM_DEBUG) console.log('[GTM:dataLayer.push]', evt);
+        return _push.apply(this, arguments);
+      };
+    })();
+  </script>
+
+  <!-- Conversion helper para GTM (Google Ads via dataLayer) -->
+  <script>
+    // Llamá a gtag_report_conversion('/gracias') cuando se envía el formulario
+    function gtag_report_conversion(url) {
+      if (window.__GTM_DEBUG) console.log('[GTM:conversion] firing…');
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        event: 'conversion',  // Custom Event que disparará la etiqueta en GTM
+        conversion_send_to: 'AW-17585177806/HI5BCJvxwZ4bEM6JosFB',
+        value: 1.0,
+        currency: 'ARS',
+        event_callback: function () {
+          if (typeof url !== 'undefined') window.location = url;
+        }
+      });
+      return false;
+    }
+  </script>
+
+  <!-- Cuenta de Google Ads "Metal Wailers" (718-572-6903). La etiqueta vieja AW-17585177806 vive en GTM y es de otra cuenta -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18649461502"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { window.dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'AW-18649461502');
+  </script>
+
+  <!-- El contenedor GTM-MJP9DZHK escucha generate_lead y no whatsapp_click: sin esto ningun contacto por WhatsApp se cuenta -->
+  <script>
+    (function () {
+      var abrir = window.open;
+      window.open = function (url) {
+        if (/wa\.me\//.test(String(url || ''))) {
+          window.dataLayer = window.dataLayer || [];
+          window.dataLayer.push({ event: 'generate_lead', form_id: 'whatsapp', service: location.pathname });
+          gtag('event', 'conversion', { send_to: 'AW-18649461502/NPmQCLr26dEdEP7l4LxF' });
+        }
+        return abrir.apply(window, arguments);
+      };
+    })();
+  </script>
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta name="description" content="MetalWailers: Metalúrgica especializada en corte CNC, soldadura MIG y TIG, plegado de chapa, punzonado, curvado, fabricación en serie, estructuras metálicas, pintura a horno y más. Trabajamos hierro, acero inoxidable y otros metales.">
+  <meta name="keywords" content="Metalúrgica, Herrería, Industrial, Fabricación en serie, Metal, Piezas, Estructuras, Soldadura, MIG, TIG, Plegado, Chapa, Plasma, Punzonado, Curvado, Caños, Corte CNC, Hierro, Inoxidable, Pintura a horno, Balancinado, Guillotinado">
+  <meta name="author" content="MetalWailers">
+  <meta name="robots" content="index, follow">
+
+  <!-- Etiqueta canónica por defecto (la ajustamos más abajo) -->
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="MetalWailers">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>MetalWailers • Corte CNC y Soldadura Industrial</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <!-- Google Tag Manager (noscript) -->
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MJP9DZHK"
+  height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+  <!-- End Google Tag Manager (noscript) -->
+
+  <script>
+    const path = window.location.pathname;
+    const head = document.getElementsByTagName('head')[0];
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      head.appendChild(canonical);
+    }
+    if (path === '/' || path === '') {
+      canonical.setAttribute('href', 'https://www.metalwailers.com/');
+    } else if (path.startsWith('/sobre-nosotros')) {
+      canonical.setAttribute('href', 'https://www.metalwailers.com/sobre-nosotros');
+    } else if (path.startsWith('/servicios')) {
+      canonical.setAttribute('href', 'https://www.metalwailers.com/servicios');
+    } else if (path.startsWith('/contacto')) {
+      canonical.setAttribute('href', 'https://www.metalwailers.com/contacto');
+    } else {
+      canonical.setAttribute('href', 'https://www.metalwailers.com/');
+    }
+  </script>
+
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { TALLER, enlaceWhatsApp } from '@/lib/datos';
+import { irA } from '@/lib/desplazamiento';
 import { anotarPedido } from '@/lib/envio';
 import { envioFormulario } from '@/lib/medicion';
 import { guardar, olvidar, recordar } from '@/lib/memoria';
@@ -42,7 +43,13 @@ export function Formulario() {
     volcar(f, p);
     f.dispatchEvent(new Event('input', { bubbles: true }));
   }, []);
-  useEffect(() => { if (estado === 'listo' || estado === 'falta-whatsapp') titulo.current?.focus({ preventScroll: true }); }, [estado]);
+  // El formulario se pliega al enviar: sin este salto la confirmación queda arriba, fuera de la vista.
+  useEffect(() => {
+    if (estado !== 'listo' && estado !== 'falta-whatsapp') return;
+    const t = titulo.current!;
+    t.focus({ preventScroll: true });
+    irA(scrollY + t.closest('[role=status]')!.getBoundingClientRect().top - 104, { yaMismo: true });
+  }, [estado]);
 
   const cambio = () => {
     const p = leer(form.current!);
@@ -102,7 +109,7 @@ export function Formulario() {
         <div className={s.par}>{texto('nombre', 'Nombre', { autoComplete: 'name', maxLength: 80, required: true })}{texto('empresa', 'Empresa (opcional)', { autoComplete: 'organization', maxLength: 80 })}</div>
         {texto('telefono', 'WhatsApp', { type: 'tel', inputMode: 'tel', autoComplete: 'tel', maxLength: 40, required: true, placeholder: '11 2345-6789' })}
         <fieldset className={s.grupo}><legend>Servicios</legend><div className={s.fichas}>{ELEGIBLES.map((x) => <label key={x.slug} className={s.ficha}><input type="checkbox" name="servicios" value={x.slug} /><span>{x.nombre}</span></label>)}</div></fieldset>
-        <div className={s.par}>{opciones('material', 'Material', MATERIALES)}{opciones('cantidad', 'Cantidad', CANTIDADES)}</div>
+        <div className={`${s.par} ${s.opciones}`}>{opciones('material', 'Material', MATERIALES)}{opciones('cantidad', 'Cantidad', CANTIDADES)}</div>
         <div className={s.campo} data-mal={Boolean(errores.detalle)}>
           <label htmlFor="detalle">¿Qué necesitás?</label>
           <div className={s.caja}><textarea id="detalle" name="detalle" rows={5} maxLength={1500} required aria-invalid={Boolean(errores.detalle)} aria-describedby={errores.detalle ? 'detalle-error detalle-ayuda' : 'detalle-ayuda'} /></div>

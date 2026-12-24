@@ -37,9 +37,9 @@ const FRAG_PARS = `
 varying vec2 vHoja; varying float vCanto; varying float vAlto; varying vec3 vPw; varying vec3 vPl;
 uniform sampler2D tAcero; uniform float uGrano, uAniso, uEscala, uTiempo;
 uniform vec3 uCajaC[${CAJAS}], uCajaU[${CAJAS}], uCajaW[${CAJAS}], uCajaColor[${CAJAS}];
-uniform float uBrasa;
+uniform float uBrasa; uniform sampler2D tPalabra; uniform vec4 uCajaPalabra;
 #ifdef CORTE
-uniform sampler2D tCorte, tPalabra; uniform vec4 uCajaCorte, uCajaPalabra; uniform float uCorte, uKerf, uCalorCorte, uPalabra; uniform vec3 uTinte;
+uniform sampler2D tCorte; uniform vec4 uCajaCorte; uniform float uCorte, uKerf, uCalorCorte, uPalabra; uniform vec3 uTinte;
 #endif
 #ifdef PERFORADA
 uniform float uFilas;

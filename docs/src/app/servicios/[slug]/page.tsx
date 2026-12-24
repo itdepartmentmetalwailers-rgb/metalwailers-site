@@ -11,6 +11,7 @@ import { Tapa } from '@/componentes/tapa';
 import { Toma } from '@/componentes/toma';
 import { RENDERS } from '@/contenido/renders';
 import { SERVICIOS, servicioDe } from '@/contenido/servicios';
+import { fichaDe } from '@/lib/compartir';
 import { SITIO } from '@/lib/datos';
 import s from './servicio.module.css';
 
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const x = servicioDe((await params).slug);
   if (!x) return {};
   const ruta = `/servicios/${x.slug}`;
-  return { title: `${x.nombre} en Tigre, Buenos Aires`, description: `${x.linea} ${x.que[0]}`.slice(0, 158).replace(/\s+\S*$/, '…'), alternates: { canonical: ruta }, openGraph: { url: ruta, images: [{ url: `/og/${x.slug}.jpg`, width: 1200, height: 630, alt: RENDERS[x.slug] }] } };
+  return { title: `${x.nombre} en Tigre, Buenos Aires`, description: `${x.linea} ${x.que[0]}`.slice(0, 158).replace(/\s+\S*$/, '…'), ...fichaDe(ruta, x.slug, RENDERS[x.slug]) };
 }
 
 export default async function Servicio({ params }: Props) {

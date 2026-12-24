@@ -35,4 +35,19 @@ await Promise.all([APAISADA, VERTICAL].map(async (tam) => {
   }
   await cx.close();
 }));
+
+// La imagen que se ve al pegar el enlace en WhatsApp: la portada tal cual, sin encabezado ni botones.
+if (!pedidas.length || pedidas.includes('og')) {
+  const cx = await nav.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2, reducedMotion: 'reduce' }), p = await cx.newPage();
+  await p.goto(process.env.BASE ?? 'http://localhost:3310', { waitUntil: 'load' });
+  await p.addStyleTag({ content: `header, [class*=lugar], [class*=botones], nextjs-portal { display: none !important; }
+    [class*=poster] { height: 630px !important; background-size: 1130px auto !important; background-position: 178px 50% !important; }
+    [class*=poster]::after { display: block !important; background: linear-gradient(90deg, #0e0e10 14%, rgb(14 14 16 / .7) 34%, transparent 62%) !important; }
+    [class*=portada] { justify-content: center !important; padding: 0 0 0 12px !important; }
+    [class*=portada] h1 { font-size: 65px !important; } [class*=portada] p { max-width: 31ch !important; font-size: 25px !important; margin-top: 28px !important; }` });
+  await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(600);
+  const r = await sharp(await p.screenshot()).resize(1200, 630).jpeg({ quality: 86, mozjpeg: true }).toFile('public/og/inicio.jpg');
+  console.log('og/inicio.jpg', `${Math.round(r.size / 1024)} KB`);
+  await cx.close();
+}
 process.exit(0);

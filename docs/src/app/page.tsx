@@ -3,8 +3,9 @@ import { Pagina } from '@/componentes/pagina';
 import { Pelicula, Portada } from '@/componentes/pelicula';
 import { Cierre, Dudas, Oficio, Sectores, Servicios } from '@/componentes/portada-resto';
 import { Serie } from '@/componentes/serie';
+import { fichaDe } from '@/lib/compartir';
 
-export const metadata = { alternates: { canonical: '/' } };
+export const metadata = fichaDe('/');
 
 const PRIMER_CUADRO = [
   { href: '/cine/inicio-vertical.avif', media: '(prefers-reduced-motion: no-preference) and (max-aspect-ratio: 1/1)' },

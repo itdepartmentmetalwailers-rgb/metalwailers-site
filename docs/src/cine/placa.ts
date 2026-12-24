@@ -27,7 +27,7 @@ void main(){
 
   float nube=fbm(p*3.4+2.), man=fbm(p*vec2(5.,16.)+9.), fino=vn(p*vec2(26.,240.))-.5, punto=smoothstep(.72,.9,fbm(p*21.));
   vec3 n=normalize(vec3((nube-.5)*.22+fino*.05,(man-.5)*.22,1.)); float hb=max(dot(n,H),0.);
-  vec3 hierro=mix(vec3(.030,.034,.042),vec3(.070,.075,.086),nube)*(.86+man*.34)+vec3(.05,.022,.008)*punto*.8;
+  vec3 hierro=mix(vec3(.013,.015,.019),vec3(.036,.039,.046),nube)*(.86+man*.34)+vec3(.030,.013,.005)*punto*.7;
   hierro+=vec3(.62,.7,.84)*(pow(hb,26.)*.34+pow(hb,120.)*.3)*lejos*(.7+man*.6); hierro*=1.+fino*.12;
 
   vec3 c=mix(hierro,inox,k);

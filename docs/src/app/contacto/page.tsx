@@ -3,12 +3,13 @@ import { WhatsApp } from '@/componentes/enlace';
 import { Formulario } from '@/componentes/formulario';
 import { Pagina } from '@/componentes/pagina';
 import { TALLER } from '@/lib/datos';
+import { fichaDe } from '@/lib/compartir';
 import s from './contacto.module.css';
 
 export const metadata: Metadata = {
   title: 'Pedí tu presupuesto',
   description: 'Contanos qué pieza necesitás y pedí tu presupuesto por WhatsApp. Taller en Gorriti 1399, El Talar, Tigre.',
-  alternates: { canonical: '/contacto' }, openGraph: { url: '/contacto' },
+  ...fichaDe('/contacto'),
 };
 
 export default function Contacto() {

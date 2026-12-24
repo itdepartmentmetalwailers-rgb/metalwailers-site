@@ -1,4 +1,4 @@
-.camino { --k: 1; }
+.camino { --k: 1; overflow: clip; }
 .recorrido { position: relative; margin-top: 44px; padding-left: 30px; }
 .linea { position: absolute; left: 4px; top: 8px; bottom: 8px; width: 2px; background: rgb(246 244 239 / .16); }
 .linea i { position: absolute; inset: 0; background: linear-gradient(0deg, #ffd9b8, var(--oxido-vivo) 16%, #6d6f74 60%); transform-origin: top; transform: scaleY(var(--k)); }

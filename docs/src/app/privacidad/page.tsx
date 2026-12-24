@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { Pagina } from '@/componentes/pagina';
 import { TALLER } from '@/lib/datos';
+import { fichaDe } from '@/lib/compartir';
 import s from './privacidad.module.css';
 
-export const metadata: Metadata = { title: 'Privacidad', description: 'Qué datos guarda Metalwailers, para qué los usa y cómo pedir que los borremos.', alternates: { canonical: '/privacidad' }, openGraph: { url: '/privacidad' } };
+export const metadata: Metadata = { title: 'Privacidad', description: 'Qué datos guarda Metalwailers, para qué los usa y cómo pedir que los borremos.', ...fichaDe('/privacidad') };
 
 export default function Privacidad() {
   const mail = <a href={`mailto:${TALLER.mail}`}>{TALLER.mail}</a>;

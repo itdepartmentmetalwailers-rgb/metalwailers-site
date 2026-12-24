@@ -16,7 +16,7 @@ export function Serie() {
     const sec = seccion.current!, l = lienzo.current!;
     let vivo = true, adentro = false, pidio = false, frente = false, mostro = false, marcha = 0;
     const celu = !matchMedia('(pointer: fine)').matches, max = celu ? 100 : 400;
-    const medir = () => escena.current?.medir(l.clientWidth, l.clientHeight);
+    const medir = () => { if (l.isConnected) escena.current?.medir(l.clientWidth, l.clientHeight); };
     const demo = () => {
       if (mostro || !frente || !escena.current) return;
       mostro = true;
@@ -45,7 +45,7 @@ export function Serie() {
 
   return (
     <section ref={seccion} className={`oscuro ${s.serie}`} data-tema="oscuro">
-      <Imagen slug="familia-de-piezas" formato="16x9" alt="Varias piezas de chapa cortadas, plegadas y pintadas, una al lado de la otra" sizes="100vw" className={s.fija} />
+      <Imagen slug="familia-de-piezas" formato="16x9" celu="4x5" alt="Varias piezas de chapa cortadas, plegadas y pintadas, una al lado de la otra" sizes="100vw" className={s.fija} />
       <canvas ref={lienzo} className={s.lienzo} aria-hidden="true" />
       <div className={`caja ${s.letra}`}>
         <div data-aparece><h2 className="t2">De una pieza a una serie.</h2><p className={`bajada ${s.bajada}`}>Controlamos medidas, material y terminación en cada etapa.</p></div>

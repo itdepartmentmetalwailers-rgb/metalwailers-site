@@ -29,7 +29,7 @@ export function Pelicula({ portada }: { portada: ReactNode }) {
   const [color, setColor] = useState<string>(COLORES[0].hex);
 
   useEffect(() => {
-    const sec = seccion.current!, html = document.documentElement;
+    const sec = seccion.current!, l = lienzo.current!, html = document.documentElement;
     if (html.dataset.cine !== 'si') return;
     let vivo = true, arriba = 0, alto = 1, T = 0, pedido = 0, afuera = false;
     const copias = [...sec.querySelectorAll<HTMLElement>('[data-copia]')], marcas = [...sec.querySelectorAll<HTMLElement>('[data-marca]')];
@@ -46,7 +46,8 @@ export function Pelicula({ portada }: { portada: ReactNode }) {
     };
     const leer = () => { pedido = 0; const k = acotar((scrollY - arriba) / alto); T = k * LARGO; cine.current?.irA(T); mostrar(); };
     const alScroll = () => { pedido ||= requestAnimationFrame(leer); };
-    const medir = () => { arriba = sec.offsetTop; alto = Math.max(1, sec.offsetHeight - lienzo.current!.clientHeight); cine.current?.medir(lienzo.current!.clientWidth, lienzo.current!.clientHeight); leer(); };
+    // Al cambiar de página el observador avisa una vez más con el lienzo ya afuera, en cero.
+    const medir = () => { if (!l.isConnected) return; arriba = sec.offsetTop; alto = Math.max(1, sec.offsetHeight - l.clientHeight); cine.current?.medir(l.clientWidth, l.clientHeight); leer(); };
 
     const rendirse = () => { cine.current?.soltar(); cine.current = null; sonido.conectar(null); html.dataset.cine = 'no'; };
     const cargar = async () => {
@@ -54,7 +55,7 @@ export function Pelicula({ portada }: { portada: ReactNode }) {
       if (!vivo) return;
       const fino = matchMedia('(pointer: fine)').matches, memoria = (navigator as { deviceMemory?: number }).deviceMemory ?? 8;
       const primera = !recordar('mw-vista') && scrollY < 40;
-      const c = new Cine({ lienzo: lienzo.current!, nivel: fino ? (memoria >= 8 && navigator.hardwareConcurrency >= 6 ? 'alto' : 'medio') : 'bajo', intro: primera, alLento: rendirse });
+      const c = new Cine({ lienzo: l, nivel: fino ? (memoria >= 8 && navigator.hardwareConcurrency >= 6 ? 'alto' : 'medio') : 'bajo', intro: primera, alLento: rendirse });
       c.alCuadro = sonido.seguir;
       cine.current = c; sonido.conectar(c);
       medir(); c.irYa(T);
@@ -71,9 +72,8 @@ export function Pelicula({ portada }: { portada: ReactNode }) {
     const perdido = (e: Event) => { e.preventDefault(); rendirse(); };
 
     medir();
-    const ro = new ResizeObserver(medir); ro.observe(sec); ro.observe(lienzo.current!);
+    const ro = new ResizeObserver(medir); ro.observe(sec); ro.observe(l);
     visible.observe(sec);
-    const l = lienzo.current!;
     l.addEventListener('webglcontextlost', perdido);
     addEventListener('scroll', alScroll, { passive: true }); addEventListener('pointermove', mover, { passive: true });
     addEventListener('pointerdown', apurar, { passive: true }); addEventListener('wheel', apurar, { passive: true }); addEventListener('keydown', apurar);

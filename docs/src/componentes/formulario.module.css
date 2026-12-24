@@ -38,7 +38,7 @@
 .burbuja i { display: inline-block; width: 17px; margin-left: 10px; color: #79c8f0; vertical-align: -1px; }
 .burbuja[data-vacio='true'] i { color: rgb(233 237 239 / .5); }
 .listo { --c: 16px; position: relative; display: grid; gap: 22px; padding: clamp(32px, 6vw, 88px) clamp(24px, 6vw, 88px); overflow: hidden; clip-path: var(--corte); background: radial-gradient(90% 120% at 90% 10%, #2a1a12, var(--carbon) 60%); color: var(--cal); animation: abre .56s var(--entra); }
-.listo h2 { max-width: 15ch; outline: none; } .listo .bajada { color: #c3c7cc; }
+.listo h2 { max-width: 15ch; outline: none; } .listo :global(.bajada) { color: #c3c7cc; }
 .sello { position: absolute; right: -40px; top: -30px; width: 300px; color: #ffb27a; opacity: .13; }
 @keyframes abre { from { clip-path: polygon(0 0, 0 0, 0 0, -20% 100%, -20% 100%, 0 100%); } to { clip-path: polygon(0 0, 100% 0, 120% 0, 100% 100%, 0 100%, 0 100%); } }
 .despues { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin-top: 10px; }
@@ -46,7 +46,7 @@
 .abrirOtra svg { width: 21px; }
 @media (min-width: 900px) {
   .dos { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(48px, 7vw, 112px); }
-  .form { gap: 34px; } .par { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .form { gap: 34px; } .par { grid-template-columns: 1fr 1fr; gap: 24px; } .opciones { grid-template-columns: 1.42fr 1fr; }
   .chat { position: sticky; top: 104px; } .charla { min-height: 340px; }
   .enviar { grid-template-columns: minmax(280px, auto) 1fr; align-items: center; gap: 24px; }
 }

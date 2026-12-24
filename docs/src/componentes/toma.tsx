@@ -18,7 +18,7 @@ export function Toma({ clave, texto }: { clave: ClaveToma; texto: string }) {
     if (document.documentElement.dataset.cine !== 'si') return;
     const sec = seccion.current!, l = lienzo.current!;
     let vivo = true, adentro = false, enfocada = false, pidio = false, salio = false;
-    const medir = () => cine.current?.medir(l.clientWidth, l.clientHeight);
+    const medir = () => { if (l.isConnected) cine.current?.medir(l.clientWidth, l.clientHeight); };
     const rodar = () => {
       if (salio || !cine.current?.listo) return;
       salio = true;

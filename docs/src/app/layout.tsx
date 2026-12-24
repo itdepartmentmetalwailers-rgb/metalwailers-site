@@ -13,7 +13,7 @@ const titulo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--f-titu
 const texto = Geist({ subsets: ['latin'], variable: '--f-texto', display: 'swap' });
 const mono = Geist_Mono({ subsets: ['latin'], variable: '--f-mono', display: 'swap', preload: false });
 
-const descripcion = 'Fabricamos piezas y estructuras de metal a medida en El Talar, Tigre: corte láser y plasma, punzonado, plegado, cilindrado, soldadura y pintura a horno. Más de 30 años de oficio.';
+const descripcion = 'Piezas y estructuras de metal a medida en El Talar, Tigre: corte láser y plasma, plegado, soldadura y pintura a horno. Más de 30 años de oficio.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITIO),
@@ -21,7 +21,6 @@ export const metadata: Metadata = {
   description: descripcion,
   applicationName: 'Metalwailers',
   formatDetection: { telephone: false, address: false, email: false },
-  openGraph: { type: 'website', locale: 'es_AR', siteName: 'Metalwailers', images: [{ url: '/og/inicio.jpg', width: 1200, height: 630, alt: 'El logo de Metalwailers calado en una chapa de acero, con luz detrás' }] },
   twitter: { card: 'summary_large_image' },
 };
 

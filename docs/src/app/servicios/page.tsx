@@ -6,13 +6,14 @@ import { Flecha } from '@/componentes/marca';
 import { Pagina } from '@/componentes/pagina';
 import { Cierre } from '@/componentes/portada-resto';
 import { SERVICIOS } from '@/contenido/servicios';
+import { fichaDe } from '@/lib/compartir';
 import { SITIO } from '@/lib/datos';
 import s from './servicios.module.css';
 
 export const metadata: Metadata = {
   title: 'Servicios de corte, plegado, soldadura y pintura a horno',
-  description: 'Corte láser y plasma, guillotinado, punzonado, balancinado, plegado, curvado, cilindrado, rolado, soldadura y pintura a horno en un mismo taller de El Talar, Tigre.',
-  alternates: { canonical: '/servicios' }, openGraph: { url: '/servicios' },
+  description: 'Corte láser y plasma, guillotinado, punzonado, plegado, curvado, cilindrado, soldadura y pintura a horno en un mismo taller de El Talar, Tigre.',
+  ...fichaDe('/servicios'),
 };
 
 const lista = { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: SERVICIOS.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.nombre, url: `${SITIO}/servicios/${x.slug}` })) };

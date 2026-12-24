@@ -33,10 +33,10 @@ export function Flotante() {
 
   if (!va) return null;
   return (
-    <div className={s.lugar}>
+    <aside className={s.lugar} aria-label="Contacto por WhatsApp">
       <WhatsApp ref={ref} lugar="floating_button" className={s.boton} data-a="no" data-plegado="false" aria-label="Escribinos por WhatsApp">
         <span className={s.fondo} aria-hidden="true" /><span className={s.icono}><GlifoWhatsApp /></span><span className={s.texto} aria-hidden="true">Escribinos</span>
       </WhatsApp>
-    </div>
+    </aside>
   );
 }

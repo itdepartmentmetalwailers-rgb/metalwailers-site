@@ -4,13 +4,14 @@ import { Pagina } from '@/componentes/pagina';
 import { Camino } from '@/componentes/camino';
 import { Flecha } from '@/componentes/marca';
 import { Cierre } from '@/componentes/portada-resto';
+import { fichaDe } from '@/lib/compartir';
 import { TALLER } from '@/lib/datos';
 import s from './nosotros.module.css';
 
 export const metadata: Metadata = {
   title: 'Taller metalúrgico en El Talar, Tigre',
   description: 'Más de 30 años diseñando y fabricando piezas y estructuras de metal a medida en El Talar, Tigre. Asesoramiento desde el diseño hasta la entrega.',
-  alternates: { canonical: '/sobre-nosotros' }, openGraph: { url: '/sobre-nosotros' },
+  ...fichaDe('/sobre-nosotros'),
 };
 
 export default function SobreNosotros() {

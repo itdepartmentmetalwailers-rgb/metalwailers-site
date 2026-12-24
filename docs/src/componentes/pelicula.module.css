@@ -87,7 +87,7 @@
   :global(html[data-cine='si']) .final { max-width: 720px; bottom: auto; top: 50%; transform: translateY(-46%); }
   :global(html[data-cine='si']) .riel { flex-direction: column; left: auto; right: var(--margen); top: 50%; bottom: auto; gap: 0; transform: translateY(-50%); }
   :global(html[data-cine='si']) .riel button { display: flex; align-items: center; justify-content: flex-end; gap: 14px; flex: none; height: 44px; }
-  :global(html[data-cine='si']) .riel button span { position: static; opacity: .56; transition: opacity .2s; }
+  :global(html[data-cine='si']) .riel button span { position: static; opacity: .62; transition: opacity .2s; text-shadow: 0 0 10px rgb(10 10 12 / .9), 0 1px 2px rgb(10 10 12 / .8); }
   :global(html[data-cine='si']) .riel [data-estado='va'] span, :global(html[data-cine='si']) .riel button:hover span { opacity: 1; }
   :global(html[data-cine='si']) .riel i { position: static; width: 38px; transform: scaleX(.42); transform-origin: right; transition: transform .42s var(--entra), background .3s; }
   :global(html[data-cine='si']) .riel [data-estado='va'] i { transform: none; }

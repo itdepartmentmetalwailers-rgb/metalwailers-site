@@ -1,13 +1,12 @@
 import {
-  Fog, GLSL3, InstancedMesh, Matrix4, NoToneMapping, Object3D, PerspectiveCamera, PlaneGeometry, RawShaderMaterial, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type BufferGeometry, type WebGLRenderTarget,
+  Fog, GLSL3, InstancedMesh, Matrix4, Object3D, PerspectiveCamera, PlaneGeometry, PMREMGenerator, RawShaderMaterial, Vector2, Vector3, type BufferGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Escenario } from './escenario';
 import { Curvado, Pliegue, extruir, perfilPlanchuela } from './geometria';
 import { acero, crearUniformes } from './material';
 import { A, ALA, B_ALA, FRENTE, H_ARO, LOGO_M, LOGO_W, L_PLIEGUE, R_ARO, T, T_ARO, acotar, mezcla, suave, type P } from './medidas';
-import { Post } from './post';
 import { MINIMA, Ritmo, menosEscala } from './ritmo';
-import { soltarContexto } from './contexto';
 import { entorno, texturaAcero, texturaPalabra } from './texturas';
 
 const X1 = A + L_PLIEGUE;
@@ -27,33 +26,35 @@ function piezaUnida() {
   return mergeGeometries([frente, mergeGeometries(lisas), mergeGeometries(alas)], true).translate(0, 2.6, 1.1);
 }
 
-export class Serie {
-  private r: WebGLRenderer; private post: Post; private escena = new Scene(); private cam = new PerspectiveCamera(26, 1, 1, 400);
-  private U = crearUniformes(); private piezas: InstancedMesh; private sombras: InstancedMesh; private env: WebGLRenderTarget; private soltables: { dispose: () => void }[] = [];
+export class Serie extends Escenario {
+  readonly cam = new PerspectiveCamera(26, 1, 1, 400);
+  private U = crearUniformes(); private piezas!: InstancedMesh; private sombras!: InstancedMesh;
   private lugar: Vector3[] = []; private k: Float32Array; private meta = 1; private suave = 1; private tiempo = 0; private raf = 0; private quieto = false;
   private mira = new Vector2(); private miraObj = new Vector2(); private aux = new Object3D(); private w = 1; private h = 1; private escala = 1; private ritmo = new Ritmo();
 
   constructor(lienzo: HTMLCanvasElement, private nivel: 'alto' | 'medio' | 'bajo', readonly tope: number) {
-    this.r = new WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
-    this.r.toneMapping = NoToneMapping; this.r.outputColorSpace = SRGBColorSpace;
-    this.post = new Post(this.r, nivel === 'bajo' ? 2 : 4, 5);
-    this.env = entorno(this.r, 'taller');
-    const ac = texturaAcero(this.r, 512), pa = texturaPalabra();
-    this.U.tAcero.value = ac.texture; this.U.tPalabra.value = pa; this.soltables.push(ac, pa, this.env);
+    super(lienzo, nivel === 'bajo' ? 2 : 4, 5);
+    this.k = new Float32Array(tope); this.k[0] = 1;
+  }
+
+  protected async armar() {
+    const { tope } = this, cielos = this.guardar(new PMREMGenerator(this.r));
+    this.escena.environment = this.guardar(entorno(this.r, 'taller', cielos)).texture; cielos.dispose(); await this.aire();
+    this.U.tAcero.value = await this.imprimir(texturaAcero(this.r, 512));
+    this.U.tPalabra.value = this.guardar(texturaPalabra()); await this.aire();
     this.U.uPintura.value = 1; this.U.uCurado.value = 1; this.U.uFilas.value = 12;
-    this.escena.environment = this.env.texture; this.escena.environmentIntensity = 0.95; this.escena.fog = new Fog(0x0f0f11, 40, 120);
+    this.escena.environmentIntensity = 0.95; this.escena.fog = new Fog(0x0f0f11, 40, 120);
 
     const base = { color: '#8d9298', rugo: 0.4, grano: 0.3 };
     const mats = [acero(this.U, { ...base, partes: ['FRENTE', 'PINTABLE'] }), acero(this.U, { ...base, partes: ['PINTABLE'] }), acero(this.U, { ...base, partes: ['PERFORADA', 'PINTABLE'] })];
     mats.forEach((m) => { m.side = 2; });
-    this.piezas = new InstancedMesh(piezaUnida(), mats, tope); this.piezas.frustumCulled = false;
+    this.piezas = new InstancedMesh(piezaUnida(), mats, tope); this.piezas.frustumCulled = false; await this.aire();
     this.sombras = new InstancedMesh(new PlaneGeometry(8.4, 6.4).rotateX(-Math.PI / 2), new RawShaderMaterial({
       glslVersion: GLSL3, transparent: true, depthWrite: false,
       vertexShader: 'uniform mat4 modelViewMatrix,projectionMatrix; in vec3 position; in vec2 uv; in mat4 instanceMatrix; out vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }',
       fragmentShader: 'precision highp float; in vec2 vUv; out vec4 sal; void main(){ vec2 q=abs(vUv-.5)*2.; float d=length(max(q-vec2(.4,.24),0.)/vec2(.6,.76)); sal=vec4(vec3(.004),pow(1.-clamp(d,0.,1.),1.8)*.8); }',
     }), tope); this.sombras.frustumCulled = false;
     this.escena.add(this.sombras, this.piezas);
-    this.k = new Float32Array(tope); this.k[0] = 1;
 
     const celdas: { x: number; z: number; d: number }[] = [];
     for (let f = 0; f < 26; f++) for (let c = -15; c <= 15; c++) { const x = c * 6.7 + (f % 2) * 0.01, z = -f * 6.4; celdas.push({ x, z, d: Math.hypot(x * 0.86, z * 0.8) }); }
@@ -86,7 +87,7 @@ export class Serie {
     this.piezas.instanceMatrix.needsUpdate = this.sombras.instanceMatrix.needsUpdate = true;
   }
 
-  private cuadro(dt: number) {
+  protected cuadro(dt: number) {
     this.tiempo += dt;
     this.mira.lerp(this.miraObj, 1 - Math.exp(-dt * 3.2));
     const lm = Math.log(this.meta), ls = Math.log(this.suave), paso = 1 - Math.exp(-dt * 2.6);
@@ -132,5 +133,5 @@ export class Serie {
     this.raf = requestAnimationFrame(paso);
   }
   pausar() { cancelAnimationFrame(this.raf); this.raf = 0; }
-  soltar() { this.pausar(); this.piezas.geometry.dispose(); [this.piezas.material, this.sombras.material].flat().forEach((m) => m.dispose()); this.sombras.geometry.dispose(); this.piezas.dispose(); this.sombras.dispose(); this.soltables.forEach((s) => s.dispose()); this.post.soltar(); this.r.dispose(); soltarContexto(this.r); }
+  soltar() { this.pausar(); super.soltar(); }
 }

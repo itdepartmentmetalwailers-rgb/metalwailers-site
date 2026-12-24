@@ -1,9 +1,10 @@
 import {
-  BoxGeometry, Group, Mesh, NoToneMapping, Object3D, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PointLight, Quaternion, RawShaderMaterial, GLSL3, Scene, ShadowMaterial, SpotLight, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
+  BoxGeometry, Group, Mesh, Object3D, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, PointLight, Quaternion, RawShaderMaterial, GLSL3, ShadowMaterial, SpotLight, Vector2, Vector3,
   type InstancedMesh, type MeshStandardMaterial, type WebGLRenderTarget,
 } from 'three';
 import { encuadrar, type Clave } from './camara';
 import { Chispas } from './chispas';
+import { Escenario } from './escenario';
 import { Curvado, Pliegue, Recorrido, cordon, extruir, perfilPlanchuela } from './geometria';
 import { CLAVES, FRENTE_ANTORCHA, carroEn, luzEn, plegadoEn, soldadoEn, veloEn } from './guion';
 import { antorcha, cabezalLaser, ganchos, paredesDeAgujeros, piso, plegadora, punzonera, rodillos, tapones } from './herramientas';
@@ -11,9 +12,7 @@ import { acero, crearUniformes } from './material';
 import {
   A, ALA, B_ALA, COLUMNAS, DESARROLLO, FILAS, FRENTE, H_ARO, HOJA, LARGO, LOGO_M, LOGO_W, L_PLIEGUE, PASO, R_ARO, T, TOMAS, T_ARO, acotar, agujeroEn, masSuave, mezcla, salida, suave, tramo, type ClaveToma, type P,
 } from './medidas';
-import { Post } from './post';
 import { MINIMA, Ritmo, menosEscala } from './ritmo';
-import { soltarContexto } from './contexto';
 import { entorno, texturaAcero, texturaCorte, texturaPalabra } from './texturas';
 
 export type Nivel = 'alto' | 'medio' | 'bajo';
@@ -42,11 +41,8 @@ const brasa = (forma: string) => new RawShaderMaterial({
       vec3 c=mix(vec3(.55,.09,.012),mix(vec3(2.9,.82,.14),vec3(5.2,3.5,1.9),smoothstep(.55,1.,k)),smoothstep(0.,.6,k)); sal=vec4(c*k*uFuerza,1.); }`,
 });
 
-export class Cine {
-  readonly escena = new Scene();
+export class Cine extends Escenario {
   readonly cam = new PerspectiveCamera(30, 1, 0.1, 100);
-  private r: WebGLRenderer;
-  private post: Post;
   private U = crearUniformes();
   private n: (typeof NIVELES)[Nivel];
   private tiempo = 0;
@@ -56,12 +52,10 @@ export class Cine {
   private rango: readonly [number, number];
   tIntro: number; private pasoIntro = 1;
   private mira = new Vector2(); private miraObj = new Vector2();
-  private entornos: { taller: WebGLRenderTarget; estudio: WebGLRenderTarget };
-  private soltables: { dispose: () => void }[] = [];
+  private entornos!: { taller: WebGLRenderTarget; estudio: WebGLRenderTarget };
   private ritmo = new Ritmo();
   sonidos: Sonidos = {}; alCuadro?: () => void;
   estado = { corte: 0, rodar: 0, plegar: 0, arco: 0, horno: 0, polvo: 0, luz: 0 };
-  listo = false;
   // Para las capturas (`scripts/capturas.mjs`): cámara a mano y sin grano, que en AVIF pesa.
   clave?: Clave; grano = 1;
 
@@ -78,28 +72,26 @@ export class Cine {
   private aux = new Object3D(); private v = new Vector3(); private v2 = new Vector3(); private q = new Quaternion(); private q2 = new Quaternion();
 
   constructor(private op: Opciones) {
-    this.n = NIVELES[op.nivel];
-    this.r = new WebGLRenderer({ canvas: op.lienzo, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
-    this.r.toneMapping = NoToneMapping; this.r.outputColorSpace = SRGBColorSpace;
+    const n = NIVELES[op.nivel];
+    super(op.lienzo, n.muestras, n.mips);
+    this.n = n;
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = PCFShadowMap;
-    this.r.info.autoReset = true;
-    this.post = new Post(this.r, this.n.muestras, this.n.mips);
     const t = op.toma ? TOMAS.find((x) => x.clave === op.toma)! : null;
     this.rango = t ? [t.desde + 0.06, t.hasta - 0.02] : [0, LARGO];
     this.objetivoT = this.T = this.rango[0];
     this.tIntro = op.intro ? 0 : 99;
-    this.entornos = { taller: entorno(this.r, 'taller'), estudio: entorno(this.r, 'estudio') };
-    const ac = texturaAcero(this.r, this.n.tex), co = texturaCorte(this.r, this.n.corte, this.caminos), pa = texturaPalabra();
-    this.U.tAcero.value = ac.texture; this.U.tCorte.value = co.texture; this.U.tPalabra.value = pa;
-    this.soltables.push(ac, co, pa, this.entornos.taller, this.entornos.estudio);
-    this.chispas = new Chispas(this.n.chispas);
-    this.armar();
+    this.chispas = new Chispas(n.chispas);
   }
 
   private malla(g: Mesh['geometry'], m: MeshStandardMaterial) { const o = new Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; }
 
-  private armar() {
+  protected async armar() {
     const U = this.U, { escena } = this;
+    U.tAcero.value = await this.imprimir(texturaAcero(this.r, this.n.tex));
+    U.tCorte.value = await this.imprimir(texturaCorte(this.n.corte, this.caminos));
+    U.tPalabra.value = this.guardar(texturaPalabra()); await this.aire();
+    const cielos = this.guardar(new PMREMGenerator(this.r)), taller = this.guardar(entorno(this.r, 'taller', cielos)); await this.aire();
+    this.entornos = { taller, estudio: this.guardar(entorno(this.r, 'estudio', cielos)) }; cielos.dispose(); await this.aire();
     const chapa = { color: '#8d9298', rugo: 0.4, grano: 0.34, aniso: 0.12 };
     const mHoja = acero(U, { ...chapa, partes: ['CORTE'] }), mFrente = acero(U, { ...chapa, partes: ['CORTE', 'FRENTE', 'PINTABLE'] }), mPliegue = acero(U, { ...chapa, partes: ['PINTABLE'] });
     const mAla = acero(U, { ...chapa, partes: ['PERFORADA', 'PINTABLE'] }), mAro = acero(U, { ...chapa, partes: ['ARO', 'PINTABLE'] }), mCordon = acero(U, { ...chapa, rugo: 0.34, grano: 0, aniso: 0.03, partes: ['CORDON', 'PINTABLE'] });
@@ -110,16 +102,16 @@ export class Cine {
     const sinBordeEn = (x: number) => (a: P, b: P) => Math.abs(Math.abs(a[0]) - x) < 1e-6 && a[0] === b[0] && Math.abs(a[1]) <= B_ALA + 1e-6 && Math.abs(b[1]) <= B_ALA + 1e-6;
 
     this.hojaEntera = this.malla(extruir({ contorno: rect(HOJA.x, HOJA.y) }), mHoja);
-    this.hojaLogo = this.malla(extruir({ contorno: rect(HOJA.x, HOJA.y), agujeros: [LOGO_M, LOGO_W] }), mHoja);
+    this.hojaLogo = this.malla(extruir({ contorno: rect(HOJA.x, HOJA.y), agujeros: [LOGO_M, LOGO_W] }), mHoja); await this.aire();
     this.esqueleto = this.malla(extruir({ contorno: rect(HOJA.x, HOJA.y), agujeros: [DESARROLLO] }), mHoja);
     this.letras = [LOGO_M, LOGO_W].map((c) => this.malla(extruir({ contorno: c, bisel: 0.01 }), mPliegue));
     this.hoja.add(this.hojaEntera, this.hojaLogo, this.esqueleto, ...this.letras);
     this.hoja.rotation.x = -Math.PI / 2;
-    escena.add(this.hoja);
+    escena.add(this.hoja); await this.aire();
 
     const der = new Pliegue(1, A, B_ALA), izq = new Pliegue(-1, A, B_ALA);
     this.pliegues = { der, izq };
-    this.pieza.add(this.malla(extruir({ contorno: FRENTE, agujeros: [LOGO_M, LOGO_W], sinBorde: sinBordeEn(A) }), mFrente), this.malla(der.geo, mPliegue), this.malla(izq.geo, mPliegue));
+    this.pieza.add(this.malla(extruir({ contorno: FRENTE, agujeros: [LOGO_M, LOGO_W], sinBorde: sinBordeEn(A) }), mFrente), this.malla(der.geo, mPliegue), this.malla(izq.geo, mPliegue)); await this.aire();
     const ala = (s: 1 | -1) => {
       const g = new Group();
       const c: P[] = [[X1, -B_ALA], [X1 + ALA - 0.25, -B_ALA], [X1 + ALA, -B_ALA + 0.25], [X1 + ALA, B_ALA - 0.25], [X1 + ALA - 0.25, B_ALA], [X1, B_ALA]];
@@ -131,19 +123,19 @@ export class Cine {
       this.pieza.add(g);
       return g;
     };
-    this.alas = { der: ala(1), izq: ala(-1) };
-    this.cordon = this.malla(cordon(R_ARO, 0.062), mCordon); this.cordon.position.z = T / 2; this.pieza.add(this.cordon);
+    this.alas = { der: ala(1), izq: ala(-1) }; await this.aire();
+    this.cordon = this.malla(cordon(R_ARO, 0.062), mCordon); this.cordon.position.z = T / 2; this.pieza.add(this.cordon); await this.aire();
     this.nucleo = new Mesh(new BoxGeometry(3.7, 4.5, 1.2), brasa('float k=(1.-smoothstep(.15,1.25,length(q)))*(.82+.3*n);')); this.nucleo.position.z = -1.25; this.pieza.add(this.nucleo);
     this.colgado = ganchos(util); this.pieza.add(this.colgado);
-    escena.add(this.pieza);
+    escena.add(this.pieza); await this.aire();
 
     const mTira = this.malla(this.tira.geo, mAro); mTira.position.y = -(R_ARO - T_ARO / 2); mTira.frustumCulled = false; this.aro.add(mTira); escena.add(this.aro);
 
     this.brasero = new Mesh(new PlaneGeometry(7, 7), brasa('float k=(1.-smoothstep(.1,1.02,length(q*vec2(1.1,.95))))*(.72+.5*n);')); this.brasero.rotation.x = -Math.PI / 2; this.brasero.position.y = -1.35; escena.add(this.brasero);
     this.laser = cabezalLaser(oscuro, cobre);
-    this.punz = punzonera(oscuro, util); this.punz.grupo.position.x = PASO;
+    this.punz = punzonera(oscuro, util); this.punz.grupo.position.x = PASO; await this.aire();
     this.pleg = plegadora(oscuro, util); this.pleg.grupo.position.x = PASO * 2;
-    this.rod = rodillos(oscuro, util); this.rod.grupo.position.x = PASO * 3;
+    this.rod = rodillos(oscuro, util); this.rod.grupo.position.x = PASO * 3; await this.aire();
     this.torcha = antorcha(oscuro, cobre);
     this.discos = tapones(FILAS * COLUMNAS * 2, util);
     this.suelo = piso(mPiso); this.suelo.position.y = -1.62;
@@ -200,7 +192,7 @@ export class Cine {
     poner(2, mezcla(-1.5, 0, tibio) + m.x, mezcla(9, 5, tibio), mezcla(-6.4, -7, tibio), 0, mezcla(0, 1.2, tibio), 0, mezcla(5.4, 4, tibio), mezcla(0.32, 3.2, tibio), mezcla(1, 2.6, tibio), mezcla(1, 0.92, tibio), mezcla(1, 0.3, tibio), mezcla(1.7 * k, 2.2, tibio));
   }
 
-  private cuadro(dt: number, dtT = dt) {
+  protected cuadro(dt: number, dtT = dt) {
     const U = this.U, ahora = this.tiempo;
     const antes = this.T;
     this.T += (this.objetivoT - this.T) * (1 - Math.exp(-dtT * 9));
@@ -394,12 +386,6 @@ export class Cine {
   // La escena sigue al scroll en tiempo real aunque el equipo vaya a pocos cuadros; la física se queda en pasos cortos.
   dibujar(dt = 1 / 60) { this.cuadro(Math.min(dt, 0.05), Math.min(dt, 0.25)); this.post.dibujar(this.escena, this.cam); }
 
-  async preparar() {
-    this.r.compile(this.escena, this.cam);
-    this.dibujar(0);
-    this.listo = true;
-  }
-
   // Sólo para capturas y pruebas: deja la película quieta en un punto exacto, con las partículas asentadas.
   congelar(T: number, segundos = 0.8) {
     this.pausar(); this.irYa(T);
@@ -433,7 +419,7 @@ export class Cine {
 
   soltar() {
     this.pausar();
-    this.escena.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); [o.material].flat().forEach((m) => m.dispose()); } });
-    this.soltables.forEach((s) => s.dispose()); this.spot.shadow.map?.dispose(); this.post.soltar(); this.r.dispose(); soltarContexto(this.r);
+    this.spot.shadow.map?.dispose();
+    super.soltar();
   }
 }

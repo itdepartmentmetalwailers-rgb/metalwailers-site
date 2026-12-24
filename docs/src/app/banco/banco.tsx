@@ -9,7 +9,7 @@ export function Banco() {
     void (async () => {
       if (p.get('escena') === 'serie') {
         const { Serie } = await import('@/cine/serie'), s = new Serie(lienzo, nivel, Number(p.get('tope') ?? 400));
-        soltar = () => s.soltar(); s.medir(innerWidth, innerHeight); s.congelar(Number(p.get('n') ?? 1)); Object.assign(window, { serie: s });
+        soltar = () => s.soltar(); s.medir(innerWidth, innerHeight); await s.preparar(); s.congelar(Number(p.get('n') ?? 1)); Object.assign(window, { serie: s });
       } else {
         const { Cine } = await import('@/cine/cine'), c = new Cine({ lienzo, nivel, intro: p.get('intro') === '1' });
         soltar = () => c.soltar(); c.medir(innerWidth, innerHeight, Number(p.get('dpr') ?? 1)); await c.preparar(); Object.assign(window, { cine: c });

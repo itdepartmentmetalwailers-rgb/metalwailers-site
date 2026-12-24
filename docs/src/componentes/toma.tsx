@@ -29,22 +29,22 @@ export function Toma({ clave, texto }: { clave: ClaveToma; texto: string }) {
     const cargar = async () => {
       const { Cine: C } = await import('@/cine/cine');
       if (!vivo) return;
-      const c = new C({ lienzo: l, nivel: matchMedia('(pointer: fine)').matches ? 'medio' : 'bajo', toma: clave, alLento: () => { sec.dataset.lista = 'no'; } });
+      const c = new C({ lienzo: l, nivel: matchMedia('(pointer: fine)').matches ? 'medio' : 'bajo', toma: clave, alLento: rendirse });
       cine.current = c; c.alCuadro = sonido.seguir; medir();
-      await c.preparar();
-      if (!vivo) return;
+      if (!(await c.preparar()) || !vivo) return;
       sec.dataset.lista = 'si';
       if (adentro) { sonido.conectar(c); c.correr(); }
       if (enfocada) rodar();
     };
-    const cerca = new IntersectionObserver(([e]) => { if (e.isIntersecting && !pidio) { pidio = true; void cargar().catch(() => { sec.dataset.lista = 'no'; }); } }, { rootMargin: '60% 0px' });
+    const cerca = new IntersectionObserver(([e]) => { if (e.isIntersecting && !pidio) { pidio = true; void cargar().catch(rendirse); } }, { rootMargin: '60% 0px' });
     const visible = new IntersectionObserver(([e]) => {
       adentro = e.isIntersecting; const c = cine.current; if (!c?.listo) return;
       if (adentro) { sonido.conectar(c); c.correr(); } else { c.pausar(); sonido.conectar(null); }
     });
     const centro = new IntersectionObserver(([e]) => { enfocada = e.isIntersecting; if (enfocada) rodar(); }, { threshold: 0.55 });
     const mover = (e: PointerEvent) => { if (e.pointerType === 'mouse') { const r = l.getBoundingClientRect(); cine.current?.mirar(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1); } };
-    const perdido = (e: Event) => { e.preventDefault(); sec.dataset.lista = 'no'; };
+    const rendirse = () => { cancelAnimationFrame(marcha.current); sonido.conectar(null); cine.current?.soltar(); cine.current = null; sec.dataset.lista = 'no'; };
+    const perdido = (e: Event) => { e.preventDefault(); rendirse(); };
     [cerca, visible].forEach((o) => o.observe(sec)); centro.observe(l);
     const ro = new ResizeObserver(medir); ro.observe(l);
     sec.addEventListener('pointermove', mover, { passive: true }); l.addEventListener('webglcontextlost', perdido);
@@ -56,7 +56,7 @@ export function Toma({ clave, texto }: { clave: ClaveToma; texto: string }) {
       <canvas ref={lienzo} className={s.lienzo} aria-hidden="true" />
       <div className={`caja ${s.letra}`}>
         <p className="t3">{texto}</p>
-        <input type="range" min={0} max={1} step={0.002} value={k} aria-label="Avance del proceso" aria-valuetext={`${Math.round(k * 100)} por ciento`} style={{ '--v': `${k * 100}%` } as React.CSSProperties} className={s.mando}
+        <input data-aparta type="range" min={0} max={1} step={0.002} value={k} aria-label="Avance del proceso" aria-valuetext={`${Math.round(k * 100)} por ciento`} style={{ '--v': `${k * 100}%` } as React.CSSProperties} className={s.mando}
           onPointerDown={frenar} onKeyDown={frenar} onChange={(e) => { frenar(); llevar(Number(e.target.value)); }} />
       </div>
     </section>

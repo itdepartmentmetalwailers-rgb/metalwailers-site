@@ -18,7 +18,7 @@ export function Serie() {
     const celu = !matchMedia('(pointer: fine)').matches, max = celu ? 100 : 400;
     const medir = () => { if (l.isConnected) escena.current?.medir(l.clientWidth, l.clientHeight); };
     const demo = () => {
-      if (mostro || !frente || !escena.current) return;
+      if (mostro || !frente || !escena.current?.listo) return;
       mostro = true;
       const t0 = performance.now();
       const paso = (t: number) => { if (tocada.current || !vivo) return; const k = Math.min(1, (t - t0) / 2600), v = 62 * (1 - (1 - k) ** 3); setValor(v); escena.current?.cantidad(aCantidad(v, max)); if (k < 1) marcha = requestAnimationFrame(paso); };
@@ -27,16 +27,19 @@ export function Serie() {
     const cargar = async () => {
       const { Serie: E } = await import('@/cine/serie');
       if (!vivo) return;
-      escena.current = new E(l, celu ? 'bajo' : (navigator.hardwareConcurrency ?? 4) >= 6 ? 'alto' : 'medio', max);
-      setTope(max); medir(); escena.current.dibujar(0); sec.dataset.lista = 'si';
-      if (adentro) escena.current.correr();
+      const e = new E(l, celu ? 'bajo' : (navigator.hardwareConcurrency ?? 4) >= 6 ? 'alto' : 'medio', max);
+      escena.current = e; setTope(max); medir();
+      if (!(await e.preparar()) || !vivo) return;
+      sec.dataset.lista = 'si';
+      if (adentro) e.correr();
       demo();
     };
-    const cerca = new IntersectionObserver(([e]) => { if (e.isIntersecting && !pidio) { pidio = true; void cargar().catch(() => { sec.dataset.lista = 'no'; }); } }, { rootMargin: '70% 0px' });
-    const visible = new IntersectionObserver(([e]) => { adentro = e.isIntersecting; if (adentro) escena.current?.correr(); else escena.current?.pausar(); });
+    const cerca = new IntersectionObserver(([e]) => { if (e.isIntersecting && !pidio) { pidio = true; void cargar().catch(rendirse); } }, { rootMargin: '70% 0px' });
+    const visible = new IntersectionObserver(([e]) => { adentro = e.isIntersecting; if (!adentro) escena.current?.pausar(); else if (escena.current?.listo) escena.current.correr(); });
     const llega = new IntersectionObserver(([e]) => { frente = e.isIntersecting; demo(); }, { threshold: 0.45 });
     const mover = (e: PointerEvent) => { if (e.pointerType === 'mouse') { const r = sec.getBoundingClientRect(); escena.current?.mirar(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1); } };
-    const perdido = (e: Event) => { e.preventDefault(); escena.current?.soltar(); escena.current = null; sec.dataset.lista = 'no'; };
+    const rendirse = () => { escena.current?.soltar(); escena.current = null; sec.dataset.lista = 'no'; };
+    const perdido = (e: Event) => { e.preventDefault(); rendirse(); };
     cerca.observe(sec); visible.observe(sec); llega.observe(l);
     const ro = new ResizeObserver(medir); ro.observe(l);
     sec.addEventListener('pointermove', mover, { passive: true }); l.addEventListener('webglcontextlost', perdido);

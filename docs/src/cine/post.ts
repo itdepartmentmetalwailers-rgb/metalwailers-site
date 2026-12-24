@@ -74,6 +74,14 @@ export class Post {
     f.tEscena.value = this.escena.texture; f.tBloom.value = this.mips[0].texture; f.tRayos.value = this.rayos.texture;
     this.pasar(this.final, null);
   }
+  get blanco() { return this.escena; }
+  compilar() { [this.bajar, this.subir, this.haces, this.final].forEach((p) => this.r.compile(p.escena, camaraPlena)); }
+  // Un dibujo en un rincón de cuatro píxeles: las mallas suben a la placa y las sombras se compilan acá, no en medio de la película.
+  calentar(escena: Scene, camara: Camera) {
+    const { r, escena: b } = this;
+    b.viewport.set(0, 0, 4, 4); r.setRenderTarget(b); r.render(escena, camara); b.viewport.set(0, 0, b.width, b.height);
+    r.setRenderTarget(null);
+  }
   private soltarBlancos() { this.escena?.dispose(); this.rayos?.dispose(); this.mips.forEach((m) => m.dispose()); this.mips = []; }
   soltar() { this.soltarBlancos(); [this.bajar, this.subir, this.haces, this.final].forEach((p) => p.soltar()); }
 }

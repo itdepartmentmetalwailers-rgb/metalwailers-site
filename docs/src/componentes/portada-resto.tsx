@@ -11,7 +11,7 @@ import s from './portada-resto.module.css';
 export const Servicios = () => (
   <section id="servicios" className={`claro seccion ${s.servicios}`} data-tema="claro">
     <div className="caja">
-      <div className={s.cabeza} data-aparece><h2 className="t2">Once procesos, un solo taller.</h2><Enlace href="/servicios" className="enlace"><span>Ver servicios</span><Flecha /></Enlace></div>
+      <div className={s.cabeza} data-aparece><h2 className="t2">Once procesos, un solo taller.</h2><Enlace data-aparta href="/servicios" className="enlace"><span>Ver servicios</span><Flecha /></Enlace></div>
       <ListaServicios />
     </div>
   </section>

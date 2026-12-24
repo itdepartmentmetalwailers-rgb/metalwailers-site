@@ -68,8 +68,8 @@ export function Pelicula({ portada }: { portada: ReactNode }) {
       c.alCuadro = sonido.seguir;
       cine.current = c; if (!afuera) sonido.conectar(c);
       medir(); c.irYa(T);
-      await c.preparar();
-      if (!vivo) return;
+      if (!(await c.preparar()) || !vivo) return;
+      c.irYa(T);
       sec.dataset.lista = 'si';
       guardar('mw-vista', '1');
       if (!afuera && !document.hidden) c.correr();

@@ -2,7 +2,7 @@ import {
   BoxGeometry, Group, Mesh, Object3D, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, PointLight, Quaternion, RawShaderMaterial, GLSL3, ShadowMaterial, SpotLight, Vector2, Vector3,
   type InstancedMesh, type MeshStandardMaterial, type WebGLRenderTarget,
 } from 'three';
-import { encuadrar, type Clave } from './camara';
+import { encuadrar, type Clave, type Ventana } from './camara';
 import { Chispas } from './chispas';
 import { Escenario } from './escenario';
 import { Curvado, Pliegue, Recorrido, cordon, extruir, perfilPlanchuela } from './geometria';
@@ -12,6 +12,7 @@ import { acero, crearUniformes } from './material';
 import {
   A, ALA, B_ALA, COLUMNAS, DESARROLLO, FILAS, FRENTE, H_ARO, HOJA, LARGO, LOGO_M, LOGO_W, L_PLIEGUE, PASO, R_ARO, T, TOMAS, T_ARO, acotar, agujeroEn, masSuave, mezcla, salida, suave, tramo, type ClaveToma, type P,
 } from './medidas';
+import { CLAVE_PORTADA } from './recorrido';
 import { MINIMA, Ritmo, menosEscala } from './ritmo';
 import { entorno, texturaAcero, texturaCorte, texturaPalabra } from './texturas';
 
@@ -22,10 +23,9 @@ const NIVELES = {
   bajo: { dpr: 1.25, muestras: 2, sombra: 512, chispas: 150, mips: 5, tex: 1024, corte: 1024 },
 };
 
-export type Sonidos = { golpe?: (fuerza: number) => void; caida?: () => void; fin?: () => void };
-type Opciones = { lienzo: HTMLCanvasElement; nivel: Nivel; intro?: boolean; toma?: ClaveToma; alLento?: () => void };
+export type Sonidos = { golpe?: (fuerza: number) => void; fin?: () => void };
+type Opciones = { lienzo: HTMLCanvasElement; nivel: Nivel; toma?: ClaveToma; alLento?: () => void };
 
-const FIN_CORTE = 2.62;
 const X1 = A + L_PLIEGUE;
 const rect = (x: number, y: number): P[] => [[-x, -y], [x, -y], [x, y], [-x, y]];
 const EJE_Y = new Vector3(0, 1, 0), EJE_X = new Vector3(1, 0, 0), EJE_Z = new Vector3(0, 0, 1);
@@ -50,16 +50,20 @@ export class Cine extends Escenario {
   private ancho = 1; private alto = 1; private escala = 1;
   private objetivoT = 0; T = 0; private velT = 0;
   private rango: readonly [number, number];
-  tIntro: number; private pasoIntro = 1;
   private mira = new Vector2(); private miraObj = new Vector2();
   private entornos!: { taller: WebGLRenderTarget; estudio: WebGLRenderTarget };
   private ritmo = new Ritmo();
   sonidos: Sonidos = {}; alCuadro?: () => void;
   estado = { corte: 0, rodar: 0, plegar: 0, arco: 0, horno: 0, polvo: 0, luz: 0 };
-  // Para las capturas (`scripts/capturas.mjs`): cámara a mano y sin grano, que en AVIF pesa.
-  clave?: Clave; grano = 1;
+  // La luz de atrás del logo (0 apagada, 1 plena) y cuánto le tiembla.
+  prendida = 1; titileo = 1;
+  // Desde dónde se mira: las claves de cámara, cuántos grados la mueve el puntero y, en la portada, el recorte exacto.
+  claves: Clave[] = CLAVES; orbita: readonly [number, number] = [3.2, 2.2]; ventana?: Ventana;
+  grano = 1;
+  // Con `ahorra`, cuando ya no se mueve nada deja de dibujar hasta que la despierten.
+  ahorra = false; private calma = 0; private fina = false; private muestra: CanvasRenderingContext2D | null = null;
 
-  private hoja = new Group(); private hojaEntera!: Mesh; private hojaLogo!: Mesh; private esqueleto!: Mesh; private letras: Mesh[] = [];
+  private hoja = new Group(); private hojaLogo!: Mesh; private esqueleto!: Mesh;
   private pieza = new Group(); private pliegues!: { der: Pliegue; izq: Pliegue }; private alas!: { der: Group; izq: Group }; private paredes: InstancedMesh[] = [];
   private aro = new Group(); private tira = new Curvado(2 * Math.PI * (R_ARO - T_ARO / 2), R_ARO - T_ARO / 2, perfilPlanchuela(H_ARO, T_ARO)); private qTira = -1;
   private cordon!: Mesh; private nucleo!: Mesh<BoxGeometry, RawShaderMaterial>; private brasero!: Mesh<PlaneGeometry, RawShaderMaterial>;
@@ -68,7 +72,7 @@ export class Cine extends Escenario {
   private chispas: Chispas;
   private spot = new SpotLight(0xf2f5ff, 0, 0, 0.52, 0.7, 2); private punto = new PointLight(0xffb070, 0, 0, 2);
   private golpes = new Float32Array(FILAS).fill(-1); private semillas = Array.from({ length: FILAS * COLUMNAS * 2 }, () => [Math.random(), Math.random(), Math.random(), Math.random()]);
-  private barrido = 1;
+  private barrido = 1; private deuda = 0; private azar = 0; private vaAzar = 1;
   private aux = new Object3D(); private v = new Vector3(); private v2 = new Vector3(); private q = new Quaternion(); private q2 = new Quaternion();
 
   constructor(private op: Opciones) {
@@ -79,7 +83,6 @@ export class Cine extends Escenario {
     const t = op.toma ? TOMAS.find((x) => x.clave === op.toma)! : null;
     this.rango = t ? [t.desde + 0.06, t.hasta - 0.02] : [0, LARGO];
     this.objetivoT = this.T = this.rango[0];
-    this.tIntro = op.intro ? 0 : 99;
     this.chispas = new Chispas(n.chispas);
   }
 
@@ -89,7 +92,7 @@ export class Cine extends Escenario {
     const U = this.U, { escena } = this;
     U.tAcero.value = await this.imprimir(texturaAcero(this.r, this.n.tex));
     U.tCorte.value = await this.imprimir(texturaCorte(this.n.corte, this.caminos));
-    U.tPalabra.value = this.guardar(texturaPalabra()); await this.aire();
+    U.tPalabra.value = this.guardar(texturaPalabra()); U.uPalabra.value = 1.7; await this.aire();
     const cielos = this.guardar(new PMREMGenerator(this.r)), taller = this.guardar(entorno(this.r, 'taller', cielos)); await this.aire();
     this.entornos = { taller, estudio: this.guardar(entorno(this.r, 'estudio', cielos)) }; cielos.dispose(); await this.aire();
     const chapa = { color: '#8d9298', rugo: 0.4, grano: 0.34, aniso: 0.12 };
@@ -101,11 +104,9 @@ export class Cine extends Escenario {
 
     const sinBordeEn = (x: number) => (a: P, b: P) => Math.abs(Math.abs(a[0]) - x) < 1e-6 && a[0] === b[0] && Math.abs(a[1]) <= B_ALA + 1e-6 && Math.abs(b[1]) <= B_ALA + 1e-6;
 
-    this.hojaEntera = this.malla(extruir({ contorno: rect(HOJA.x, HOJA.y) }), mHoja);
     this.hojaLogo = this.malla(extruir({ contorno: rect(HOJA.x, HOJA.y), agujeros: [LOGO_M, LOGO_W] }), mHoja); await this.aire();
     this.esqueleto = this.malla(extruir({ contorno: rect(HOJA.x, HOJA.y), agujeros: [DESARROLLO] }), mHoja);
-    this.letras = [LOGO_M, LOGO_W].map((c) => this.malla(extruir({ contorno: c, bisel: 0.01 }), mPliegue));
-    this.hoja.add(this.hojaEntera, this.hojaLogo, this.esqueleto, ...this.letras);
+    this.hoja.add(this.hojaLogo, this.esqueleto);
     this.hoja.rotation.x = -Math.PI / 2;
     escena.add(this.hoja); await this.aire();
 
@@ -150,7 +151,7 @@ export class Cine extends Escenario {
 
   medir(w: number, h: number, dprPantalla = window.devicePixelRatio || 1) {
     this.ancho = w; this.alto = h;
-    let dpr = Math.min(dprPantalla, this.n.dpr) * this.escala;
+    let dpr = Math.min(dprPantalla, this.n.dpr) * (this.fina ? 1 : this.escala);
     const tope = this.op.nivel === 'alto' ? 3.1e6 : this.op.nivel === 'medio' ? 1.7e6 : 0.9e6;
     dpr = Math.min(dpr, Math.sqrt(tope / (w * h)));
     this.r.setPixelRatio(dpr); this.r.setSize(w, h, false);
@@ -160,17 +161,32 @@ export class Cine extends Escenario {
     this.chispas.malla.material.uniforms.uAncho.value = 1.55 / h;
   }
 
+  // Deja el logo centrado en ese punto y de ese alto, en píxeles, con la cámara de la portada a esa distancia.
+  encuadrarLogo({ x, y, alto, camara }: { x: number; y: number; alto: number; camara: number }) {
+    this.claves = [{ ...CLAVE_PORTADA, alto: camara }];
+    const { cam, ancho, alto: h, v } = this, xs: number[] = [], ys: number[] = [];
+    encuadrar(cam, this.claves, 0, ancho, h, 0, { x: 0, y: 0 }, { ventana: { x: 0, y: 0, unidad: 1 } });
+    for (const [a, b] of [...LOGO_M, ...LOGO_W]) { v.set(a, T / 2, -b).project(cam); xs.push(((v.x + 1) / 2) * ancho); ys.push(((1 - v.y) / 2) * h); }
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), unidad = alto / (y1 - y0);
+    this.ventana = { unidad, x: x - ((x0 + x1) / 2) * unidad, y: y - ((y0 + y1) / 2) * unidad };
+  }
+
   irA(T: number) { this.objetivoT = acotar(T, this.rango[0], this.rango[1]); }
-  irYa(T: number) { this.irA(T); this.T = this.objetivoT; this.velT = 0; }
+  // De un salto: lo que quedó en el aire de la toma anterior no viaja a la nueva.
+  irYa(T: number) {
+    this.irA(T); this.T = this.objetivoT; this.velT = 0;
+    this.golpes.fill(this.T >= 2.5 ? 9 : -1); this.chispas.apagar();
+  }
   avance() { return tramo(this.T, this.rango[0], this.rango[1]); }
   irAvance(k: number) { this.irA(mezcla(this.rango[0], this.rango[1], k)); }
   mirar(x: number, y: number) { this.miraObj.set(x, y); }
-  apurarIntro() { this.pasoIntro = 7; }
-  get introTerminada() { return this.tIntro > FIN_CORTE + 0.9; }
 
   pintar(hex: string) {
     this.U.uPintA.value.copy(this.U.uPintB.value); this.U.uPintB.value.set(hex); this.barrido = 0;
   }
+
+  // Chispas por segundo y no por cuadro: en una pantalla de 120 salían el doble, y filmando en pasos cortos, un chorro.
+  private cuantas(porCuadro: number, dt: number) { this.deuda += porCuadro * dt * 60; const n = Math.floor(this.deuda); this.deuda -= n; return n; }
 
   private cajas(x: number, T: number, L: ReturnType<typeof luzEn>) {
     const U = this.U, m = this.mira;
@@ -198,52 +214,36 @@ export class Cine extends Escenario {
     this.T += (this.objetivoT - this.T) * (1 - Math.exp(-dtT * 9));
     if (Math.abs(this.objetivoT - this.T) < 1e-5) this.T = this.objetivoT;
     const T_ = this.T;
-    this.velT = mezcla(this.velT, Math.abs(T_ - antes) / Math.max(dt, 1e-3), 0.2);
-    if (T_ > 0.1) this.pasoIntro = Math.max(this.pasoIntro, 5);
+    this.velT = mezcla(this.velT, Math.abs(T_ - antes) / Math.max(dt, 1e-3), 1 - Math.exp(-dt * 13.4));
     if (antes < 7.55 && T_ >= 7.55) this.sonidos.fin?.();
-    const introAntes = this.tIntro;
-    this.tIntro += dt * this.pasoIntro;
+    if ((this.vaAzar += dt) > 1 / 70) { this.vaAzar = 0; this.azar = Math.random(); }
     this.mira.lerp(this.miraObj, 1 - Math.exp(-dt * 3.2));
-    const ti = this.tIntro, x = carroEn(T_), L = luzEn(T_);
+    const x = carroEn(T_), L = luzEn(T_);
     U.uTiempo.value = ahora;
 
-    const corteM = tramo(ti, 0.3, 1.36), corteW = tramo(ti, 1.46, 2.52), contorno = tramo(T_, 0.76, 1.24);
-    U.uCorte.value = corteM + corteW + contorno;
-    U.uPalabra.value = tramo(ti, 2.3, 3.05) * 1.7;
-    const cayo = ti - FIN_CORTE;
-    if (introAntes < FIN_CORTE && ti >= FIN_CORTE && this.op.intro) this.sonidos.caida?.();
-    const suelta = T_ >= 1.262;
-    this.hojaEntera.visible = cayo < 0; this.hojaLogo.visible = cayo >= 0 && !suelta; this.esqueleto.visible = suelta && T_ < 2.1;
+    const contorno = tramo(T_, 0.76, 1.24), corta = contorno > 0.0005 && contorno < 0.9995, suelta = T_ >= 1.262;
+    U.uCorte.value = 2 + contorno; U.uKerf.value = contorno > 0 ? 1 : 0.15; U.uCalorCorte.value = corta ? 1 : 0;
+    this.hojaLogo.visible = !suelta; this.esqueleto.visible = suelta && T_ < 2.1;
     this.esqueleto.position.z = -0.5 * suave(tramo(T_, 1.27, 1.5));
-    U.uKerf.value = cayo < 0 ? 1 : contorno > 0 ? 1 : 0.15;
-    U.uCalorCorte.value = (corteM < 1 || corteW < 1 || (contorno > 0 && contorno < 1)) ? 1 : 0;
-    this.letras.forEach((l, i) => {
-      const s = Math.max(0, cayo - i * 0.1);
-      l.visible = cayo >= 0 && s < 1.1 && T_ < 1; l.scale.setScalar(0.988);
-      l.position.z = -4.4 * s * s; l.rotation.set((i ? -1 : 1) * s * 0.9, (i ? 0.5 : -0.6) * s, 0);
-    });
-    const encendido = cayo < 0 ? 0 : salida(tramo(cayo, 0.04, 0.75)) + 1.5 * Math.exp(-((cayo - 0.12) ** 2) * 26);
-    const luz = encendido * (1 - 0.6 * suave(tramo(T_, 0.2, 0.8))) * (1 - suave(tramo(T_, 1.22, 1.36)));
-    const titila = 1 + 0.05 * Math.sin(ahora * 7.3) + 0.035 * Math.sin(ahora * 17.1 + 1.3);
+    const luz = this.prendida * (1 - 0.6 * suave(tramo(T_, 0.2, 0.8))) * (1 - suave(tramo(T_, 1.22, 1.36)));
+    const titila = 1 + this.titileo * (0.05 * Math.sin(ahora * 7.3) + 0.035 * Math.sin(ahora * 17.1 + 1.3));
     this.brasero.visible = luz > 0.002; this.brasero.material.uniforms.uFuerza.value = luz * 0.8 * titila; this.brasero.material.uniforms.uTiempo.value = ahora;
     this.estado.luz = luz;
+    // En la portada, los cantos van lijados: pulidos, un solo reflejo se lleva la vista del logo.
+    U.uLija.value = 0.34 * (1 - suave(tramo(T_, 0.3, 0.6)));
 
-    const en = cayo < 0 || contorno > 0;
-    const p2 = corteM < 1 ? this.caminos[0].en(corteM) : corteW < 1 && cayo < 0 ? this.caminos[1].en(corteW) : this.caminos[2].en(contorno);
-    const corta = (cayo < 0 && ti > 0.3 && (corteM < 1 || (corteW > 0 && corteW < 1))) || (contorno > 0.0005 && contorno < 0.9995);
-    const arribaL = cayo < 0 ? 1 - suave(tramo(ti, 0, 0.3)) : 1 - suave(tramo(T_, 0.66, 0.75)) * (1 - suave(tramo(T_, 1.25, 1.33)));
-    this.laser.visible = (cayo < 0.7 || T_ > 0.45) && T_ < 1.6;
-    if (en || arribaL < 1) this.laser.position.set(p2[0], T / 2 + arribaL * 4.6 + (cayo > 0 && T_ < 0.6 ? cayo * 6 : 0), -p2[1]);
-    const ritmo = cayo < 0 ? 1 : acotar(this.velT * 2.4 + 0.18);
+    const p2 = this.caminos[2].en(contorno), arribaL = 1 - suave(tramo(T_, 0.66, 0.75)) * (1 - suave(tramo(T_, 1.25, 1.33)));
+    this.laser.visible = T_ > 0.45 && T_ < 1.6;
+    this.laser.position.set(p2[0], T / 2 + arribaL * 4.6, -p2[1]);
+    const ritmo = acotar(this.velT * 2.4 + 0.18);
     this.estado.corte = corta ? ritmo : 0;
 
     let pInt = 0;
     this.punto.position.set(p2[0], 0.12, -p2[1]);
     if (corta) {
-      pInt = (2.4 + Math.random() * 1.3) * (0.6 + ritmo * 0.5); this.punto.color.setRGB(1, 0.62, 0.3);
+      pInt = (2.4 + this.azar * 1.3) * (0.6 + ritmo * 0.5); this.punto.color.setRGB(1, 0.62, 0.3);
       this.v.set(p2[0], T / 2 + 0.01, -p2[1]);
-      const c = cayo < 0 ? 6 : Math.round(3 + 8 * ritmo);
-      this.chispas.emitir(this.v, this.v2.set(0.25, 0.6, 0.5), 1.05, 4.4, c, 0.7);
+      this.chispas.emitir(this.v, this.v2.set(0.25, 0.6, 0.5), 1.05, 4.4, this.cuantas(3 + 8 * ritmo, dt), 0.7);
     }
 
     const activaPieza = suelta && !(T_ > 4.24 && T_ < 5.05);
@@ -344,9 +344,9 @@ export class Cine extends Escenario {
       this.torcha.quaternion.setFromUnitVectors(EJE_Y, dir);
       this.torcha.position.copy(this.v).addScaledVector(dir, 5 * (1 - suave(tramo(T_, 5.28, 5.38)) + suave(tramo(T_, 6.16, 6.32))));
       if (arco) {
-        const f = 0.55 + Math.random() * 0.75;
+        const f = 0.55 + this.azar * 0.75;
         this.punto.position.copy(this.v).addScaledVector(dir, 0.1); this.punto.color.setRGB(0.72, 0.86, 1.18); pInt = 9.5 * f;
-        this.chispas.emitir(this.v, this.v2.set(this.v2.x * 0.8, 0.75, this.v2.z * 0.8), 0.95, 3.4, Math.random() < 0.7 ? 3 : 8, 0.7);
+        this.chispas.emitir(this.v, this.v2.set(this.v2.x * 0.8, 0.75, this.v2.z * 0.8), 0.95, 3.4, this.cuantas(this.azar < 0.7 ? 3 : 8, dt), 0.7);
       }
       this.estado.arco = arco ? 0.35 + 0.65 * acotar(this.velT * 2) : 0;
     } else this.estado.arco = 0;
@@ -360,7 +360,7 @@ export class Cine extends Escenario {
     U.uBrasa.value = Math.max(luz * 0.75, dentro * 0.35);
     if (L.horno > 0) { this.punto.position.set(x - 1.5, 0.2, -3.6); this.punto.color.setRGB(1, 0.5, 0.18); pInt = Math.max(pInt, 60 * L.horno); }
     if (T_ < 1.5 && !corta && luz > 0) { this.punto.position.set(0, -0.45, 0); this.punto.color.setRGB(1, 0.55, 0.22); pInt = 10 * luz; }
-    this.punto.intensity = mezcla(this.punto.intensity, pInt, 0.6);
+    this.punto.intensity = mezcla(this.punto.intensity, pInt, 1 - Math.exp(-dt * 55));
 
     this.spot.position.set(x + mezcla(-4.5, -5.5, L.claro), mezcla(9.5, 10, L.claro), mezcla(4.5, 6.5, L.claro)); this.spot.target.position.set(x + 0.3, 0.4, 0);
     this.spot.intensity = mezcla(110 * L.ambiente, 330, L.claro);
@@ -378,7 +378,7 @@ export class Cine extends Escenario {
     P.uVelo.value = veloEn(T_); const k = suave(tramo(T_, 7.46, 7.62)); P.uVeloColor.value.setRGB(mezcla(1, 0.925, k), mezcla(0.74, 0.918, k), mezcla(0.47, 0.898, k));
 
     const cerca = suave(tramo(T_, 0.6, 0.84)) * (1 - suave(tramo(T_, 1.18, 1.36)));
-    encuadrar(this.cam, this.clave ? [this.clave] : CLAVES, T_, this.ancho, this.alto, x, this.mira, [p2[0] * cerca, -p2[1] * cerca]);
+    encuadrar(this.cam, this.claves, T_, this.ancho, this.alto, x, this.mira, { sigue: [p2[0] * cerca, -p2[1] * cerca], orbita: this.orbita, ventana: this.ventana });
     this.v.set(T_ < 4 ? 0.15 : p.position.x, T_ < 4 ? -1.6 : p.position.y, T_ < 4 ? 0.2 : -0.5).project(this.cam);
     this.post.sol.set(this.v.x * 0.5 + 0.5, this.v.y * 0.5 + 0.5);
   }
@@ -386,7 +386,15 @@ export class Cine extends Escenario {
   // La escena sigue al scroll en tiempo real aunque el equipo vaya a pocos cuadros; la física se queda en pasos cortos.
   dibujar(dt = 1 / 60) { this.cuadro(Math.min(dt, 0.05), Math.min(dt, 0.25)); this.post.dibujar(this.escena, this.cam); }
 
-  // Sólo para capturas y pruebas: deja la película quieta en un punto exacto, con las partículas asentadas.
+  // Filmando no hay apuro: toda la resolución que se pida y chispas de sobra.
+  nivelDeFilmacion(porPx: number) { this.n = { ...this.n, dpr: porPx }; }
+  // Avanza la escena sin dibujarla: para filmar fuera de tiempo real, con el paso que haga falta.
+  avanzar(dt: number, T: number) {
+    this.velT = Math.abs(T - this.T) / Math.max(dt, 1e-3); this.tiempo += dt; this.T = this.objetivoT = T;
+    this.cuadro(dt);
+  }
+
+  // Sólo para capturas y pruebas: deja la escena quieta en un punto exacto, con las partículas asentadas.
   congelar(T: number, segundos = 0.8) {
     this.pausar(); this.irYa(T);
     const n = Math.round(segundos * 60);
@@ -396,6 +404,7 @@ export class Cine extends Escenario {
 
   correr() {
     if (this.raf) return;
+    if (this.fina) { this.fina = false; this.medir(this.ancho, this.alto); }
     let previo = performance.now();
     const paso = (t: number) => {
       this.raf = requestAnimationFrame(paso);
@@ -404,11 +413,31 @@ export class Cine extends Escenario {
       this.dibujar(dt);
       this.alCuadro?.();
       this.vigilar(dt);
+      this.calma = this.quieta ? this.calma + dt : 0;
+      if (this.ahorra && this.calma > 0.4) this.reposar();
     };
     this.raf = requestAnimationFrame(paso);
   }
   pausar() { cancelAnimationFrame(this.raf); this.raf = 0; }
+  // Quieta no hay apuro: lo que queda a la vista va a toda resolución, aunque en movimiento el equipo haya pedido menos.
+  private reposar() {
+    this.pausar();
+    if (this.escala === 1) return;
+    this.fina = true; this.medir(this.ancho, this.alto); this.dibujar(0);
+    if (!this.seVe()) { this.fina = false; this.medir(this.ancho, this.alto); this.dibujar(0); }
+  }
+  // Con la placa al límite de memoria, los primeros cuadros a un tamaño nuevo salen negros, sin luces. Se mira recién dibujado.
+  seVe() {
+    const g = this.muestra ??= Object.assign(document.createElement('canvas'), { width: 16, height: 10 }).getContext('2d', { willReadFrequently: true });
+    if (!g) return true;
+    g.drawImage(this.r.domElement, 0, 0, 16, 10);
+    const d = g.getImageData(0, 0, 16, 10).data; let negros = 0;
+    for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) < 4) negros++;
+    return negros < 80;
+  }
   get corriendo() { return this.raf !== 0; }
+  despertar() { this.calma = 0; if (this.listo) this.correr(); }
+  private get quieta() { return this.T === this.objetivoT && this.barrido >= 1 && !this.chispas.vivas && this.mira.distanceToSquared(this.miraObj) < 1e-6; }
 
   private vigilar(dt: number) {
     const m = this.ritmo.sumar(dt);

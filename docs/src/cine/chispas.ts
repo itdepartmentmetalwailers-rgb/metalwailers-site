@@ -49,6 +49,7 @@ export class Chispas {
       this.vida[i * 2] = 1; this.vida[i * 2 + 1] = 0.6 + Math.random() * 0.9;
     }
   }
+  apagar() { this.vida.fill(0); }
   paso(dt: number, piso: (x: number, z: number) => number) {
     let vivas = 0;
     for (let i = 0; i < this.n; i++) {

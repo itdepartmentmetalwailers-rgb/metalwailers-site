@@ -1,6 +1,6 @@
 # La pieza de muestra
 
-La misma geometría la usan la película 3D de la web (`docs/src/cine/`) y los renders de Blender.
+La misma geometría la usan las escenas 3D de la web (`docs/src/cine/`) y los renders de Blender.
 Es el emblema de la marca hecho objeto: MW adentro de un círculo.
 
 Medidas en centímetros. Chapa de 0,3 en todo.

@@ -15,3 +15,6 @@
 @media (max-width: 359px) { .boton[data-ancho='true'] .texto { max-width: 0; opacity: 0; margin-left: 0; } .boton[data-ancho='true'] { box-shadow: none; } }
 @media (min-width: 480px) { .largo { display: inline; } .corto { display: none; } }
 @media (hover: hover) and (pointer: fine) { .boton:hover .texto { max-width: 120px; opacity: 1; margin-left: 9px; } .boton[aria-pressed='true']:hover .texto { max-width: 0; opacity: 0; margin-left: 0; } }
+.chapa { --c: 9px; width: 44px; border-radius: 0; clip-path: var(--corte); background: rgb(14 14 16 / .82); color: var(--cal); transition: transform .3s var(--entra); }
+.chapa .texto { display: none; }
+.chapa:active { transform: scale(.95); transition-duration: .08s; }

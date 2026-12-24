@@ -1,5 +1,6 @@
-.cabeza { position: fixed; inset: 0 0 auto; z-index: 50; height: var(--alto-encabezado); color: var(--cal); view-transition-name: encabezado; transition: transform .42s var(--entra), color .3s; }
-.cabeza::before { content: ''; position: absolute; inset: 0; background: rgb(18 18 20 / .62); border-bottom: 1px solid rgb(246 244 239 / .09); backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%); transition: opacity .3s; }
+.cabeza { position: fixed; inset: 0 0 auto; z-index: 50; height: var(--alto-encabezado); color: var(--cal); transition: transform .42s var(--entra), color .3s; }
+/* Sin la versión con -webkit-: el compilador la agrega sola, y si están las dos borra la estándar. */
+.cabeza::before { content: ''; position: absolute; inset: 0; background: rgb(14 14 16 / .8); border-bottom: 1px solid rgb(246 244 239 / .09); backdrop-filter: blur(22px) saturate(140%); transition: opacity .2s; }
 .cabeza[data-tema='claro'] { color: var(--tinta); }
 .cabeza[data-tema='claro']::before { background: rgb(240 238 233 / .72); border-color: rgb(20 20 22 / .09); }
 .cabeza[data-suelto='true']::before { opacity: 0; }

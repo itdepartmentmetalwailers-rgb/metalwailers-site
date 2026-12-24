@@ -1,0 +1,35 @@
+.portada { position: relative; display: grid; grid-template-rows: minmax(210px, 1fr) auto; min-height: clamp(600px, 100svh, 860px); background: var(--carbon); color: var(--cal); overflow: hidden; overflow: clip; }
+.zona { grid-row: 2; position: relative; width: min(100% - 2 * var(--margen), var(--ancho)); margin-inline: auto; padding-bottom: calc(18px + env(safe-area-inset-bottom)); pointer-events: none; }
+.letra :is(a, button) { pointer-events: auto; }
+.h1 { font-size: clamp(28px, 9vw, 58px); line-height: .98; }
+.renglon { display: block; }
+.portada .bajada { margin-top: 14px; max-width: 36ch; font-size: 16px; color: #d3d6da; text-wrap: balance; }
+.botones { display: grid; justify-items: center; gap: 6px; margin-top: 22px; }
+.pedir, .pedir > * { width: 100%; }
+
+@media (min-width: 600px) and (max-width: 899px) { .pedir, .pedir > * { width: auto; } .botones { display: flex; align-items: center; gap: 28px; } }
+@media (min-width: 900px) {
+  .portada { grid-template-rows: 1fr; align-items: center; min-height: clamp(680px, 100svh, 920px); }
+  .zona { grid-row: 1; padding-block: calc(var(--alto-encabezado) + 8px) 24px; }
+  .letra { width: 50%; }
+  .h1 { font-size: clamp(46px, 4.86vw, 74px); line-height: .94; white-space: nowrap; }
+  .portada .bajada { margin-top: 24px; max-width: 34ch; font-size: clamp(17px, 1.25vw, 19px); }
+  .botones { display: flex; align-items: center; gap: 30px; margin-top: 34px; }
+  .pedir, .pedir > * { width: auto; }
+}
+/* Teléfono acostado: el logo al lado del texto, no encima. */
+@media (max-width: 899px) and (max-height: 480px) and (orientation: landscape) {
+  .portada { grid-template: minmax(100svh, auto) / minmax(0, 1fr) 40%; min-height: 100svh; align-items: center; }
+  .zona { grid-area: 1 / 1; width: auto; margin-inline: max(var(--margen), env(safe-area-inset-left)) 0; padding-block: calc(var(--alto-encabezado) + 4px) 16px; }
+  .h1 { font-size: clamp(28px, 4.6vw, 40px); }
+  .portada .bajada { margin-top: 10px; }
+  .botones { margin-top: 14px; }
+}
+
+:global(html:is([data-luz='no'], [data-luz='prende'])) :is(.renglon, .bajada, .botones) { animation: sube .56s var(--entra) both; }
+:global(html:is([data-luz='no'], [data-luz='prende'])) .renglon:nth-child(2) { animation-delay: .07s; }
+:global(html:is([data-luz='no'], [data-luz='prende'])) .renglon:nth-child(3) { animation-delay: .14s; }
+:global(html:is([data-luz='no'], [data-luz='prende'])) .bajada { animation-delay: .26s; }
+:global(html:is([data-luz='no'], [data-luz='prende'])) .botones { animation-delay: .34s; }
+/* Desde una opacidad mínima y no desde cero: así el título cuenta como pintado desde el primer cuadro. */
+@keyframes sube { from { opacity: .01; transform: translateY(10px); } }

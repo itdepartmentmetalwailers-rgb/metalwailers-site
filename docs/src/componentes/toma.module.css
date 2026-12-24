@@ -1,0 +1,16 @@
+.toma { position: relative; display: none; height: min(100svh, 860px); background: var(--carbon); color: var(--cal); overflow: clip; }
+:global(html[data-cine='si']) .toma:not([data-lista='no']) { display: block; }
+.lienzo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .6s linear; }
+.toma[data-lista='si'] .lienzo { opacity: 1; }
+.toma::after { content: ''; position: absolute; inset: auto 0 0; height: 52%; background: linear-gradient(0deg, rgb(10 10 12 / .86), transparent); pointer-events: none; }
+.letra { position: absolute; z-index: 1; left: 0; right: 0; bottom: 28px; display: grid; gap: 14px; }
+.letra p { max-width: 24ch; }
+.mando { appearance: none; width: 100%; height: 48px; margin: 0; background: none; cursor: grab; touch-action: pan-y; opacity: 0; transition: opacity .4s .2s; }
+.toma[data-lista='si'] .mando { opacity: 1; }
+.mando:active { cursor: grabbing; }
+.mando::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, var(--oxido-vivo) var(--v), rgb(246 244 239 / .26) var(--v)); }
+.mando::-moz-range-track { height: 2px; background: linear-gradient(90deg, var(--oxido-vivo) var(--v), rgb(246 244 239 / .26) var(--v)); }
+.mando::-webkit-slider-thumb { --c: 6px; appearance: none; width: 28px; height: 28px; margin-top: -13px; border-radius: 0; background: linear-gradient(180deg, #fbfaf7, #c9c8c4); clip-path: var(--corte); transition: transform .3s var(--rebote); }
+.mando::-moz-range-thumb { --c: 6px; width: 28px; height: 28px; border: 0; border-radius: 0; background: linear-gradient(180deg, #fbfaf7, #c9c8c4); clip-path: var(--corte); }
+.mando:active::-webkit-slider-thumb { transform: scale(1.12); }
+@media (min-width: 900px) { .letra { bottom: 52px; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: end; gap: 48px; } .toma::after { height: 40%; } }

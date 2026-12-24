@@ -47,3 +47,5 @@ app.*.map.json
 # Variables de entorno: nunca al repo (es publico)
 .env
 .env.*
+
+renders/salida/

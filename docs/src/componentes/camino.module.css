@@ -1,0 +1,19 @@
+.camino { --k: 1; overflow: clip; }
+.recorrido { position: relative; margin-top: 44px; padding-left: 30px; }
+.linea { position: absolute; left: 4px; top: 8px; bottom: 8px; width: 2px; background: rgb(246 244 239 / .16); }
+.linea i { position: absolute; inset: 0; background: linear-gradient(0deg, #ffd9b8, var(--oxido-vivo) 16%, #6d6f74 60%); transform-origin: top; transform: scaleY(var(--k)); }
+.linea b { position: absolute; left: -4px; top: 0; width: 10px; height: 100%; transform: translateY(calc(var(--k) * 100%)); }
+.linea b::before { content: ''; position: absolute; left: 0; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #fff6ea; filter: drop-shadow(0 0 7px #ffb27a) drop-shadow(0 0 18px #e0541a); }
+.recorrido ol { display: grid; gap: 44px; }
+.recorrido li p { margin-top: 10px; max-width: 32ch; color: #b9bdc3; transition: opacity .42s, transform .56s var(--entra); }
+.recorrido li h3 { transition: opacity .42s; }
+.recorrido li[data-va='false'] h3 { opacity: .42; }
+.recorrido li[data-va='false'] p { opacity: .5; transform: translateY(6px); }
+@media (min-width: 900px) {
+  .recorrido { margin-top: 88px; padding: 44px 0 0; }
+  .linea { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 2px; }
+  .linea i { background: linear-gradient(270deg, #ffd9b8, var(--oxido-vivo) 9%, #6d6f74 46%); transform-origin: left; transform: scaleX(var(--k)); }
+  .linea b { left: 0; top: -4px; width: 100%; height: 10px; transform: translateX(calc(var(--k) * 100%)); }
+  .linea b::before { left: -5px; top: 0; }
+  .recorrido ol { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
+}

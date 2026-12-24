@@ -1,0 +1,18 @@
+.lugar { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40; pointer-events: none; }
+.boton { --w: 158px; position: relative; display: flex; align-items: center; height: 56px; padding: 0 24px 0 58px; color: var(--cal); font-weight: 500; font-size: 16px; pointer-events: auto; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .28)) drop-shadow(0 14px 22px rgb(0 0 0 / .26)); transition: transform .56s var(--rebote), opacity .3s, filter .3s; outline-offset: 5px; border-radius: 28px; }
+.boton[data-a='no'] { transform: translateY(28px) scale(.86); opacity: 0; pointer-events: none; transition: transform .2s var(--sale), opacity .2s; }
+.fondo { position: absolute; inset: 0; background: linear-gradient(180deg, #2c2e33, #1a1b1e); border: 1px solid rgb(246 244 239 / .14); border-radius: 28px; clip-path: inset(0 round 28px); transition: clip-path .42s var(--entra); }
+.icono { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 56px; height: 56px; color: var(--wa); transition: transform .42s var(--entra); }
+.icono svg { width: 26px; transition: transform .42s var(--rebote); }
+.texto { position: relative; transition: opacity .2s; }
+.boton[data-plegado='true'] .fondo { clip-path: inset(0 0 0 calc(100% - 56px) round 28px); }
+.boton[data-plegado='true'] .icono { transform: translateX(calc(var(--w) - 56px)); }
+.boton[data-plegado='true'] .texto { opacity: 0; }
+.boton:active { transform: scale(.965); transition-duration: .08s; }
+@media (hover: hover) and (pointer: fine) {
+  .lugar { right: 28px; bottom: 28px; }
+  .boton:hover .fondo { clip-path: inset(0 round 28px); }
+  .boton:hover .icono { transform: none; }
+  .boton:hover .icono svg { transform: rotate(-9deg) scale(1.08); }
+  .boton:hover .texto { opacity: 1; transition-delay: .1s; }
+}

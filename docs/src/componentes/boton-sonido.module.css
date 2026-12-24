@@ -1,0 +1,17 @@
+.boton { position: relative; display: flex; align-items: center; height: 44px; padding: 0 13px; border-radius: 22px; font-size: 14px; font-weight: 500; white-space: nowrap; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .3s; animation: llega .56s var(--entra) both; }
+.boton[data-ancho='true'] { box-shadow: inset 0 0 0 1px rgb(246 244 239 / .22); }
+.barras { display: flex; align-items: center; justify-content: space-between; width: 18px; height: 18px; mask: linear-gradient(45deg, #000 calc(50% - 2.4px), transparent 0 calc(50% + 2.4px), #000 0); }
+.barras i { width: 2px; height: 100%; background: currentColor; transform: scaleY(var(--alto)); }
+.barras i:nth-child(1) { --alto: .4; --ritmo: .62s; } .barras i:nth-child(2) { --alto: 1; --ritmo: .48s; } .barras i:nth-child(3) { --alto: .66; --ritmo: .74s; } .barras i:nth-child(4) { --alto: .34; --ritmo: .56s; }
+.boton::after { content: ''; position: absolute; left: 11px; top: 21px; width: 22px; height: 1.8px; background: currentColor; transform: rotate(45deg); transition: transform .3s var(--entra); }
+.boton[aria-pressed='true']::after { transform: rotate(45deg) scaleX(0); }
+.boton[aria-pressed='true'] .barras { mask: none; }
+.boton[aria-pressed='true'] .barras i { animation: suena var(--ritmo) ease-in-out infinite alternate; }
+.texto { max-width: 0; opacity: 0; overflow: hidden; transition: max-width .42s var(--entra), opacity .2s, margin .42s var(--entra); }
+.boton[data-ancho='true'] .texto { max-width: 120px; opacity: 1; margin-left: 9px; }
+.largo { display: none; }
+@keyframes llega { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes suena { from { transform: scaleY(.22); } to { transform: scaleY(1); } }
+@media (max-width: 359px) { .boton[data-ancho='true'] .texto { max-width: 0; opacity: 0; margin-left: 0; } .boton[data-ancho='true'] { box-shadow: none; } }
+@media (min-width: 480px) { .largo { display: inline; } .corto { display: none; } }
+@media (hover: hover) and (pointer: fine) { .boton:hover .texto { max-width: 120px; opacity: 1; margin-left: 9px; } .boton[aria-pressed='true']:hover .texto { max-width: 0; opacity: 0; margin-left: 0; } }

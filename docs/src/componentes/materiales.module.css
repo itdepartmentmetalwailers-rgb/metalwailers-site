@@ -1,0 +1,19 @@
+.materiales { background-color: var(--hueso-hondo); }
+.grilla { align-items: center; row-gap: 32px; }
+.letra { grid-column: 1 / -1; display: grid; gap: 26px; justify-items: start; }
+.tipos { --c: 8px; position: relative; display: flex; padding: 4px; }
+.tipos::before { content: ''; position: absolute; inset: 0; clip-path: var(--filo); background: rgb(20 20 22 / .28); }
+.tipos button { --c: 6px; position: relative; min-height: 48px; padding: 0 18px; font-weight: 500; clip-path: var(--corte); color: var(--pizarra); transition: color .3s; }
+.tipos button::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--tinta); transform: scaleX(0); transition: transform .42s var(--entra); }
+.tipos button:first-child::before { transform-origin: right; } .tipos button:last-child::before { transform-origin: left; }
+.tipos button[aria-checked='true'] { color: var(--cal); }
+.tipos button[aria-checked='true']::before { transform: none; }
+.tipos { isolation: isolate; }
+.tipos button { isolation: isolate; }
+.muestra { grid-column: 1 / -1; position: relative; aspect-ratio: 5 / 4; margin-inline: -10px; }
+.lienzo, .fija, .fija img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fija img { object-fit: cover; clip-path: var(--corte); }
+.lienzo { opacity: 0; transition: opacity .4s; }
+.materiales[data-lista='si'] .lienzo { opacity: 1; }
+:global(html[data-js]) .materiales:not([data-lista='no']) .fija { display: none; }
+@media (min-width: 900px) { .letra { grid-column: 1 / span 5; gap: 34px; } .muestra { grid-column: 6 / -1; aspect-ratio: 16 / 11; margin: 0 -24px 0 0; } }

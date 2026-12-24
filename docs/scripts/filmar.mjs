@@ -3,6 +3,7 @@
 //   node scripts/entregar.mjs [toma...]     los pasa a los formatos de la web
 // FOTOS=0,1.8 saca sólo esos segundos en PNG. CDP=http://localhost:9333 usa un Chrome ya abierto con ese puerto.
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -26,16 +27,16 @@ const motor = (await armado.generate({ format: 'iife', name: 'Motor' })).output[
 const pagina = `<!doctype html><title>filmando</title><canvas></canvas><script>
 { let s = 7; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const dar = (ruta, body = '') => fetch(ruta, { method: 'POST', body });
-onerror = (m) => dar('/error', String(m)); onunhandledrejection = (e) => dar('/error', String(e.reason?.stack ?? e.reason));
-</script><script src="/motor.js"></script><script>(async () => {
+onerror = (m) => dar('error', String(m)); onunhandledrejection = (e) => dar('error', String(e.reason?.stack ?? e.reason));
+</script><script src="motor.js"></script><script>(async () => {
   const plato = await Motor.montar(document.querySelector('canvas')); plato.instantes = ${Number(INSTANTES)};
   for (const { nombre, toma, cuadros } of ${JSON.stringify(lista)}) {
     const rodar = plato.toma(toma, ${FPS}), { w, h } = plato.medidas;
-    await dar('/empieza', JSON.stringify({ nombre, w, h }));
-    for (const n of cuadros) await dar('/cuadro', rodar(n));
-    await dar('/corten', JSON.stringify(plato.pista));
+    await dar('empieza', JSON.stringify({ nombre, w, h }));
+    for (const n of cuadros) await dar('cuadro', rodar(n));
+    await dar('corten', JSON.stringify(plato.pista));
   }
-  await dar('/fin');
+  await dar('fin');
 })()</script>`;
 
 let toma, w, h, foto, ff, t0;
@@ -57,14 +58,19 @@ const hacer = {
   error(m) { console.log('error en la página:', String(m).slice(0, 600)); setTimeout(cerrar, 100, 1); },
   fin() { setTimeout(cerrar, 100, 0); },
 };
+// Escucha sólo en esta compu y todo cuelga de una clave por corrida: sin eso, cualquier página abierta en el navegador podría escribir acá.
+const clave = randomUUID();
 const servidor = createServer(async (q, r) => {
-  if (q.method === 'GET') { const js = q.url === '/motor.js'; return void r.writeHead(q.url === '/' || js ? 200 : 404, { 'Content-Type': js ? 'text/javascript' : 'text/html; charset=utf-8' }).end(js ? motor : pagina); }
+  const [, llave, que] = q.url.split('/');
+  if (llave !== clave) return void r.writeHead(404).end();
+  if (q.method === 'GET') { const js = que === 'motor.js'; return void r.writeHead(que === '' || js ? 200 : 404, { 'Content-Type': js ? 'text/javascript' : 'text/html; charset=utf-8' }).end(js ? motor : pagina); }
   const partes = []; for await (const x of q) partes.push(x);
-  await hacer[q.url.slice(1)]?.(Buffer.concat(partes)); r.end();
-}).listen(0);
+  if (Object.hasOwn(hacer, que)) await hacer[que](Buffer.concat(partes));
+  r.end();
+}).listen(0, '127.0.0.1');
 await once(servidor, 'listening');
 
-const url = `http://localhost:${servidor.address().port}/`;
+const url = `http://127.0.0.1:${servidor.address().port}/${clave}/`;
 let pestania, chrome;
 if (CDP) pestania = await fetch(`${CDP}/json/new?${url}`, { method: 'PUT' }).then((x) => x.json());
 else chrome = spawn(CHROME, ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--no-first-run', `--user-data-dir=${mkdtempSync(`${tmpdir()}/filmar-`)}`, url], { stdio: 'ignore' });

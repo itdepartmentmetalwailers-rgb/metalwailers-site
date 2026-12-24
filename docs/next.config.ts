@@ -18,6 +18,7 @@ const config: NextConfig = {
   headers: async () => [
     { source: '/(.*)', headers: seguras },
     { source: '/renders/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' }] },
+    { source: '/:carpeta(recorrido|cine)/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' }] },
     { source: '/flutter_service_worker.js', headers: [{ key: 'Cache-Control', value: 'no-store' }] },
   ],
 };

@@ -30,8 +30,8 @@ export function Encabezado() {
       // Escribir el mismo valor también despierta al observador de abajo: sin esta comparación se llama a sí mismo en cada cuadro.
       const tema = zona?.dataset.tema ?? 'claro'; if (c.dataset.tema !== tema) c.dataset.tema = tema;
       c.dataset.suelto = String(y < 24 || zona?.hasAttribute('data-suelto') || false);
-      // Con el sonido prendido no se esconde: ahí está el botón para apagarlo.
-      if (y < 120 || sonido.estado() === 'si') c.dataset.oculto = 'false'; else if (baja) c.dataset.oculto = 'true'; else if (sube) c.dataset.oculto = 'false';
+      // Con el sonido prendido no se esconde: ahí está el botón para apagarlo. En la home está en el recorrido.
+      if (y < 120 || (ruta !== '/' && sonido.estado() === 'si')) c.dataset.oculto = 'false'; else if (baja) c.dataset.oculto = 'true'; else if (sube) c.dataset.oculto = 'false';
       if (baja || sube) antes = y;
     };
     const pedir = () => { pedido ||= requestAnimationFrame(leer); };
@@ -65,7 +65,7 @@ export function Encabezado() {
             {PAGINAS.map((p) => <Enlace key={p.href} href={p.href} aria-current={ruta === p.href || ruta.startsWith(`${p.href}/`) ? 'page' : undefined} onClick={() => tocoMenu(p.nombre, 'header', p.href)}>{p.nombre}</Enlace>)}
           </nav>
           <div className={s.acciones}>
-            <BotonSonido />
+            {ruta !== '/' && <BotonSonido />}
             {ruta !== '/contacto' && <Boton href="/contacto" chico className={s.pedir}>Pedir presupuesto</Boton>}
             <button className={s.abrir} onClick={abrir} aria-haspopup="dialog" aria-expanded={abierto} aria-label="Abrir el menú"><i /><i /></button>
           </div>

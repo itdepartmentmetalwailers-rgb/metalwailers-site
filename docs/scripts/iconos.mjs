@@ -1,4 +1,4 @@
-// Íconos de la pestaña y del celular a partir del mismo trazo del logo que usa la película.
+// Íconos de la pestaña y del celular a partir del mismo trazo del logo que usa la escena 3D.
 import { readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 

@@ -21,10 +21,10 @@ export const enlaceWhatsApp = (texto = SALUDO) => `${CHAT}?text=${encodeURICompo
 export const SECTORES = ['Construcción', 'Automotriz', 'Minería', 'Energía', 'Gastronomía', 'Industria', 'Medicina', 'Agro'];
 
 export const COLORES = [
-  { nombre: 'Óxido', hex: '#b03d0c' },
-  { nombre: 'Negro', hex: '#17181a' },
-  { nombre: 'Blanco', hex: '#e9e7e1' },
-  { nombre: 'Gris', hex: '#7d8287' },
-  { nombre: 'Azul', hex: '#1f4e79' },
-  { nombre: 'Amarillo', hex: '#e0a800' },
+  { slug: 'oxido', nombre: 'Óxido', hex: '#b03d0c' },
+  { slug: 'negro', nombre: 'Negro', hex: '#17181a' },
+  { slug: 'blanco', nombre: 'Blanco', hex: '#e9e7e1' },
+  { slug: 'gris', nombre: 'Gris', hex: '#7d8287' },
+  { slug: 'azul', nombre: 'Azul', hex: '#1f4e79' },
+  { slug: 'amarillo', nombre: 'Amarillo', hex: '#e0a800' },
 ];

@@ -23,6 +23,9 @@ export abstract class Escenario {
     this.post = new Post(this.r, muestras, mips);
   }
 
+  // Para la filmadora, que junta varios instantes en un cuadro.
+  get partes() { return { r: this.r, post: this.post }; }
+
   protected abstract armar(): Promise<void>;
   protected abstract cuadro(dt: number): void;
   abstract dibujar(dt?: number): void;
@@ -74,7 +77,7 @@ export abstract class Escenario {
   }
 
   // El programa de un material depende de las luces, del entorno y de a dónde se dibuja: compilado antes de tener las tres cosas
-  // no sirve y se vuelve a hacer recién cuando el objeto aparece, en medio de la película. Por eso va primero un `cuadro`.
+  // no sirve y se vuelve a hacer recién cuando el objeto aparece, con la página en marcha. Por eso va primero un `cuadro`.
   // Con las sombras pasa parecido: three usa un material para todas y le cambia el lado de un objeto a otro. Acá cada caso tiene el suyo.
   private async compilar() {
     const { r, escena, cam, post } = this, sombras = new Map<string, MeshDepthMaterial>(), casos = new Map<string, [Mesh, Mesh['material']]>();

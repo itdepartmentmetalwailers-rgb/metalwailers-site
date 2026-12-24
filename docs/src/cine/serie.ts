@@ -30,7 +30,7 @@ export class Serie extends Escenario {
   readonly cam = new PerspectiveCamera(26, 1, 1, 400);
   private U = crearUniformes(); private piezas!: InstancedMesh; private sombras!: InstancedMesh;
   private lugar: Vector3[] = []; private k: Float32Array; private meta = 1; private suave = 1; private tiempo = 0; private raf = 0; private quieto = false;
-  private mira = new Vector2(); private miraObj = new Vector2(); private aux = new Object3D(); private w = 1; private h = 1; private escala = 1; private ritmo = new Ritmo();
+  private mira = new Vector2(); private miraObj = new Vector2(); private aux = new Object3D(); private w = 1; private h = 1; private escala = 1; private ritmo = new Ritmo(); private barrido = 1;
 
   constructor(lienzo: HTMLCanvasElement, private nivel: 'alto' | 'medio' | 'bajo', readonly tope: number) {
     super(lienzo, nivel === 'bajo' ? 2 : 4, 5);
@@ -42,7 +42,7 @@ export class Serie extends Escenario {
     this.escena.environment = this.guardar(entorno(this.r, 'taller', cielos)).texture; cielos.dispose(); await this.aire();
     this.U.tAcero.value = await this.imprimir(texturaAcero(this.r, 512));
     this.U.tPalabra.value = this.guardar(texturaPalabra()); await this.aire();
-    this.U.uPintura.value = 1; this.U.uCurado.value = 1; this.U.uFilas.value = 12;
+    this.U.uPintura.value = 1; this.U.uCurado.value = 1; this.U.uFilas.value = 12; this.U.uAltoPieza.value.set(0, 5.2);
     this.escena.environmentIntensity = 0.95; this.escena.fog = new Fog(0x0f0f11, 40, 120);
 
     const base = { color: '#8d9298', rugo: 0.4, grano: 0.3 };
@@ -64,6 +64,7 @@ export class Serie extends Escenario {
 
   cantidad(n: number) { this.meta = acotar(Math.round(n), 1, this.tope); }
   mirar(x: number, y: number) { this.miraObj.set(x, y); }
+  pintar(hex: string) { const U = this.U; U.uPintA.value.copy(U.uPintB.value); U.uPintB.value.set(hex); this.barrido = 0; }
 
   medir(w: number, h: number) {
     this.w = w; this.h = h;
@@ -89,6 +90,7 @@ export class Serie extends Escenario {
 
   protected cuadro(dt: number) {
     this.tiempo += dt;
+    if (this.barrido < 1) { const U = this.U; this.barrido = Math.min(1, this.barrido + dt / 0.6); U.uBarrido.value = this.barrido; if (this.barrido === 1) U.uPintA.value.copy(U.uPintB.value); }
     this.mira.lerp(this.miraObj, 1 - Math.exp(-dt * 3.2));
     const lm = Math.log(this.meta), ls = Math.log(this.suave), paso = 1 - Math.exp(-dt * 2.6);
     this.suave = Math.exp(ls + (lm - ls) * paso);

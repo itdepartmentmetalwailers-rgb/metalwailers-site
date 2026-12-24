@@ -20,11 +20,13 @@ No lleva variables de entorno.
 |---|---|
 | Textos de los servicios y preguntas | `docs/src/contenido/` |
 | Teléfono, dirección, mail, colores, rubros | `docs/src/lib/datos.ts` |
-| Películas y piezas 3D (Three.js) | `docs/src/cine/` |
+| Escenas y piezas 3D (Three.js) | `docs/src/cine/` |
+| Portada y recorrido de los procesos | `docs/src/componentes/portada.tsx`, `docs/src/componentes/recorrido.tsx`: en compu, la escena 3D en vivo; en el celular, videos e imágenes de esa misma escena |
 | Formulario: validación, mensaje de WhatsApp y envío al panel | `docs/src/lib/pedido.ts`, `docs/src/lib/envio.ts` |
 | Etiquetas y conversiones de Google | `docs/src/lib/medicion.ts` |
 | Imágenes de los procesos | `renders/` las genera con Blender, `docs/scripts/variantes.mjs` las pasa a los tamaños de la web |
-| Pósters de la película | `docs/scripts/capturas.mjs`, con `npm run dev` andando |
+| Videos e imágenes de la portada, el recorrido y el cierre | `docs/scripts/filmar.mjs` los filma con el motor 3D y `docs/scripts/entregar.mjs` los pasa a los formatos de la web. Si cambia la escena o la cámara, hay que correr los dos |
+| Imagen al compartir el inicio | `docs/scripts/og.mjs`, con `npm run dev` andando |
 | Íconos | `docs/scripts/iconos.mjs` |
 
 ## Lo que no hay que romper

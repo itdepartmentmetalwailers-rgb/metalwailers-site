@@ -13,7 +13,7 @@ export function crearUniformes() {
     uCajaPalabra: { value: new Vector4(...CAJA_PALABRA.hoja) },
     uCorte: { value: 0 }, uKerf: { value: 1 }, uCalorCorte: { value: 1 }, uPalabra: { value: 0 },
     uCajaC: { value: tresVectores() }, uCajaU: { value: tresVectores() }, uCajaW: { value: tresVectores() }, uCajaColor: { value: tresVectores() },
-    uBrasa: { value: 0 }, uFilas: { value: 0 },
+    uBrasa: { value: 0 }, uLija: { value: 0 }, uFilas: { value: 0 },
     uPintura: { value: 0 }, uCurado: { value: 0 }, uPintA: { value: new Color('#b03d0c') }, uPintB: { value: new Color('#b03d0c') }, uBarrido: { value: 0 }, uAltoPieza: { value: new Vector2(-1, 4) },
     uSoldado: { value: 0 }, uArco: { value: 0 }, uTiempo: { value: 0 }, uTinte: { value: new Color(1, 1, 1) }, uCarro: { value: new Vector2() },
   };
@@ -37,7 +37,7 @@ const FRAG_PARS = `
 varying vec2 vHoja; varying float vCanto; varying float vAlto; varying vec3 vPw; varying vec3 vPl;
 uniform sampler2D tAcero; uniform float uGrano, uAniso, uEscala, uTiempo;
 uniform vec3 uCajaC[${CAJAS}], uCajaU[${CAJAS}], uCajaW[${CAJAS}], uCajaColor[${CAJAS}];
-uniform float uBrasa; uniform sampler2D tPalabra; uniform vec4 uCajaPalabra;
+uniform float uBrasa, uLija; uniform sampler2D tPalabra; uniform vec4 uCajaPalabra;
 #ifdef CORTE
 uniform sampler2D tCorte; uniform vec4 uCajaCorte; uniform float uCorte, uKerf, uCalorCorte, uPalabra; uniform vec3 uTinte;
 #endif
@@ -78,7 +78,7 @@ float pxH = max(length(vec2(length(dux),length(duy)))*.7, 1e-5);
 vec4 tx = texture2D(tAcero, vHoja*uEscala);
 vec4 tx2 = texture2D(tAcero, vHoja*uEscala*.21+.37);
 float pared = step(.75,vCanto), tapa = 1.-step(.25,vCanto);
-vec3 emi = vec3(0.); vec2 empuje = vec2(0.); float rugoMas = 0., pint = 0., curado = 0.;
+vec3 emi = vec3(0.); vec2 empuje = vec2(0.); float rugoMas = uLija*(1.-pared)*(1.-tapa), pint = 0., curado = 0.;
 diffuseColor.rgb *= mix(.8,1.14,tx2.a)*mix(.93,1.05,tx.b);
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*1.35, step(.25,vCanto));
 #ifdef CORTE

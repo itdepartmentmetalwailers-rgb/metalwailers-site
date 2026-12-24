@@ -1,7 +1,10 @@
+import { enElEquipo } from '@/lib/memoria';
 import type { Cine } from './cine';
 
 // Todo el sonido se sintetiza acá: no hay archivos que bajar y sólo existe si la persona lo prende.
 type Capa = { g: GainNode; tope: number };
+// Lo que puede sonar: la escena en vivo o un video con su pista.
+export type Sonora = Pick<Cine, 'sonidos' | 'estado'>;
 
 class Taller {
   private ctx: AudioContext;
@@ -61,34 +64,38 @@ class Taller {
     s.connect(l).connect(g); g.connect(this.salida); g.connect(this.sala); s.start(t, Math.random()); s.stop(t + dur);
   }
   golpe() { this.nota(90, 40, 0.16, 0.9); this.clic(2600, 0.03, 0.5); }
-  caida() { this.nota(72, 34, 0.5, 0.9); [523, 1187, 1893, 2741].forEach((f, i) => this.nota(f, f * 0.995, 0.9 - i * 0.16, 0.09 / (i + 1))); this.clic(3400, 0.05, 0.4); }
   fin() { [196, 541, 1060, 1752, 2620].forEach((f, i) => this.nota(f, f * 0.999, 1.8 - i * 0.26, 0.2 / (i + 1.2))); }
 }
 
 const oyentes = new Set<() => void>();
-let taller: Taller | null = null, cine: Cine | null = null, prendido = false;
+let taller: Taller | null = null, fuente: Sonora | null = null, prendido = false;
 const avisar = () => oyentes.forEach((o) => o());
 
 export const sonido = {
   suscribir: (o: () => void) => { oyentes.add(o); return () => { oyentes.delete(o); }; },
-  estado: () => (cine ? (prendido ? 'si' : 'no') : 'nada') as 'si' | 'no' | 'nada',
-  conectar(c: Cine | null) {
-    cine = c;
-    if (c) c.sonidos = { golpe: () => prendido && taller?.golpe(), caida: () => prendido && taller?.caida(), fin: () => prendido && taller?.fin() };
+  estado: () => (fuente ? (prendido ? 'si' : 'no') : 'nada') as 'si' | 'no' | 'nada',
+  conectar(s: Sonora | null) {
+    if (s === fuente) return;
+    if (fuente) fuente.sonidos = {};
+    fuente = s;
+    if (s) s.sonidos = { golpe: () => sonido.golpe(), fin: () => prendido && taller?.fin() };
     else taller?.seguir({ corte: 0, rodar: 0, plegar: 0, arco: 0, horno: 0, polvo: 0, luz: 0 });
-    // Sin escena a la vista tampoco está el botón para apagarlo: no puede quedar sonando.
-    if (prendido) taller?.volumen(c ? 0.42 : 0);
+    // Sin nada a la vista tampoco está el botón para apagarlo: no puede quedar sonando.
+    if (prendido) taller?.volumen(s ? 0.42 : 0);
     avisar();
   },
   async alternar() {
-    prendido = !prendido;
+    prendido = !prendido; enElEquipo.guardar('mw-sonido', prendido ? 'si' : 'no');
     if (prendido) { taller ??= new Taller(); await taller.despertar(); taller.volumen(0.42); } else taller?.volumen(0);
     avisar();
   },
-  seguir: () => { if (prendido && taller && cine) taller.seguir(cine.estado); },
+  // El que lo dejó prendido la otra vez lo recupera, pero recién cuando toca algo: el navegador no deja sonar antes.
+  retomar() { if (!prendido && enElEquipo.recordar('mw-sonido') === 'si') void sonido.alternar(); },
+  golpe() { if (prendido) taller?.golpe(); },
+  seguir: () => { if (prendido && taller && fuente) taller.seguir(fuente.estado); },
 };
 
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
   if (!taller || !prendido) return;
-  if (document.hidden) { taller.volumen(0, 0.05); setTimeout(() => document.hidden && taller?.dormir(), 200); } else void taller.despertar().then(() => taller?.volumen(cine ? 0.42 : 0));
+  if (document.hidden) { taller.volumen(0, 0.05); setTimeout(() => document.hidden && taller?.dormir(), 200); } else void taller.despertar().then(() => taller?.volumen(fuente ? 0.42 : 0));
 });

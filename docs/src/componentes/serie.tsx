@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { Serie as Escena } from '@/cine/serie';
+import { pintura } from '@/lib/pintura';
 import { Imagen } from './imagen';
 import s from './serie.module.css';
 
@@ -28,7 +29,7 @@ export function Serie() {
       const { Serie: E } = await import('@/cine/serie');
       if (!vivo) return;
       const e = new E(l, celu ? 'bajo' : (navigator.hardwareConcurrency ?? 4) >= 6 ? 'alto' : 'medio', max);
-      escena.current = e; setTope(max); medir();
+      escena.current = e; setTope(max); medir(); e.pintar(pintura.color());
       if (!(await e.preparar()) || !vivo) return;
       sec.dataset.lista = 'si';
       if (adentro) e.correr();
@@ -42,8 +43,10 @@ export function Serie() {
     const perdido = (e: Event) => { e.preventDefault(); rendirse(); };
     cerca.observe(sec); visible.observe(sec); llega.observe(l);
     const ro = new ResizeObserver(medir); ro.observe(l);
+    // Las piezas salen del color que se eligió en el recorrido.
+    const despintar = pintura.suscribir(() => escena.current?.pintar(pintura.color()));
     sec.addEventListener('pointermove', mover, { passive: true }); l.addEventListener('webglcontextlost', perdido);
-    return () => { vivo = false; cancelAnimationFrame(marcha); [cerca, visible, llega].forEach((o) => o.disconnect()); ro.disconnect(); sec.removeEventListener('pointermove', mover); l.removeEventListener('webglcontextlost', perdido); escena.current?.soltar(); escena.current = null; };
+    return () => { vivo = false; despintar(); cancelAnimationFrame(marcha); [cerca, visible, llega].forEach((o) => o.disconnect()); ro.disconnect(); sec.removeEventListener('pointermove', mover); l.removeEventListener('webglcontextlost', perdido); escena.current?.soltar(); escena.current = null; };
   }, []);
 
   return (

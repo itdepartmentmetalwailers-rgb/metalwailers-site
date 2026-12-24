@@ -6,6 +6,9 @@
   --entra: cubic-bezier(.22, 1, .36, 1); --sale: cubic-bezier(.32, .72, 0, 1); --rebote: cubic-bezier(.34, 1.56, .64, 1);
   --margen: 20px; --canal: 12px; --aire: 96px; --ancho: 1320px; --alto-encabezado: 60px; --c: 10px;
   --fondo: var(--hueso); --texto: var(--tinta); --segundo: var(--pizarra); --linea: rgb(20 20 22 / .15); --acento: var(--oxido);
+}
+/* En cada elemento y no en la raíz: ahí quedarían calculados con el `--c` de la raíz y nadie podría cambiar el tamaño de su chaflán. */
+*, ::before, ::after {
   --corte: polygon(0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)));
   --filo: polygon(evenodd, 0 0, calc(100% - var(--c)) 0, 100% var(--c), 100% 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 0,
     1px 1px, 1px calc(100% - var(--c) - .42px), calc(var(--c) + .42px) calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) calc(var(--c) + .42px), calc(100% - var(--c) - .42px) 1px, 1px 1px);
@@ -82,6 +85,9 @@ html[data-js] [data-aparece]:not([data-visto]) { opacity: 0; transform: translat
 ::view-transition-new(encabezado) { animation: none; }
 .filo-de-corte { position: fixed; top: 0; left: 0; width: 1px; height: 1px; pointer-events: none; opacity: 0; }
 html:active-view-transition-type(corte) .filo-de-corte { view-transition-name: filo; }
+/* Los nombres van acá y sólo mientras cambia la página: en un módulo el compilador los renombra, y puesto siempre,
+   el desenfoque del encabezado deja de ver lo que tiene detrás. */
+html:active-view-transition-type(corte) header[data-tema] { view-transition-name: encabezado; }
 @keyframes corte-sale { to { opacity: .35; transform: translateX(-28px); } }
 @keyframes corte-entra {
   from { clip-path: polygon(0 0, -30% 0, -48% 100%, 0 100%); }

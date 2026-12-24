@@ -59,24 +59,27 @@ export class Post {
     this.u.uAsp.value = w / h;
   }
   private pasar(p: ReturnType<typeof pasada>, destino: WebGLRenderTarget | null) { this.r.setRenderTarget(destino); this.r.render(p.escena, camaraPlena); }
-  dibujar(escena: Scene, camara: Camera) {
+  dibujar(escena: Scene, camara: Camera) { this.tomar(escena, camara); this.componer(); }
+  tomar(escena: Scene, camara: Camera) {
     const { r } = this;
     r.autoClear = true;
     r.setRenderTarget(this.escena); r.setClearColor(0, 0); r.clear(); r.render(escena, camara);
-    const b = this.bajar.material.uniforms, s = this.subir.material.uniforms;
-    let antes = this.escena;
+  }
+  componer(toma = this.escena, destino: WebGLRenderTarget | null = null) {
+    const { r } = this, b = this.bajar.material.uniforms, s = this.subir.material.uniforms;
+    let antes = toma;
     this.mips.forEach((m, i) => { b.t.value = antes.texture; b.uPx.value.set(1 / antes.width, 1 / antes.height); b.uPrimero.value = i ? 0 : 1; this.pasar(this.bajar, m); antes = m; });
     if (this.u.uRayos.value > 0.001) { this.haces.material.uniforms.t.value = this.mips[1].texture; this.pasar(this.haces, this.rayos); }
     r.autoClear = false;
     for (let i = this.mips.length - 1; i > 0; i--) { const m = this.mips[i]; s.t.value = m.texture; s.uPx.value.set(1 / m.width, 1 / m.height); s.uPeso.value = 0.86; this.pasar(this.subir, this.mips[i - 1]); }
     r.autoClear = true;
     const f = this.final.material.uniforms;
-    f.tEscena.value = this.escena.texture; f.tBloom.value = this.mips[0].texture; f.tRayos.value = this.rayos.texture;
-    this.pasar(this.final, null);
+    f.tEscena.value = toma.texture; f.tBloom.value = this.mips[0].texture; f.tRayos.value = this.rayos.texture;
+    this.pasar(this.final, destino);
   }
   get blanco() { return this.escena; }
   compilar() { [this.bajar, this.subir, this.haces, this.final].forEach((p) => this.r.compile(p.escena, camaraPlena)); }
-  // Un dibujo en un rincón de cuatro píxeles: las mallas suben a la placa y las sombras se compilan acá, no en medio de la película.
+  // Un dibujo en un rincón de cuatro píxeles: las mallas suben a la placa y las sombras se compilan acá, no con la página en marcha.
   calentar(escena: Scene, camara: Camera) {
     const { r, escena: b } = this;
     b.viewport.set(0, 0, 4, 4); r.setRenderTarget(b); r.render(escena, camara); b.viewport.set(0, 0, b.width, b.height);

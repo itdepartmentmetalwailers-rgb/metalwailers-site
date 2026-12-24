@@ -18,18 +18,23 @@ const claveEn = (claves: Clave[], t: number) => {
   };
 };
 
+// Un recorte a medida para la portada: en qué punto de la pantalla cae lo que se mira y cuántos píxeles mide una unidad. La cámara queda
+// quieta y sólo cambia el recorte, así el video y la escena en vivo calzan uno sobre el otro en cualquier tamaño.
+export type Ventana = { x: number; y: number; unidad: number };
+type Ajustes = { sigue?: readonly [number, number]; orbita?: readonly [number, number]; ventana?: Ventana };
+
 const objetivo = new Vector3();
 
-export function encuadrar(cam: PerspectiveCamera, claves: Clave[], t: number, w: number, h: number, carro: number, mira: { x: number; y: number }, sigue: readonly [number, number] = [0, 0]) {
+export function encuadrar(cam: PerspectiveCamera, claves: Clave[], t: number, w: number, h: number, carro: number, mira: { x: number; y: number }, { sigue = [0, 0], orbita = [0, 0], ventana }: Ajustes = {}) {
   const c = claveEn(claves, t), asp = w / h, celu = acotar((1.05 - asp) / 0.35);
   const tan = Math.tan(MathUtils.degToRad(c.fov / 2));
-  const dist = Math.max(c.alto / (2 * tan), mezcla(c.ancho, c.mAncho, celu) / (2 * tan * asp)), va = mezcla(0.1, 0.5, celu);
-  const az = MathUtils.degToRad(c.az + mira.x * 3.2), el = MathUtils.degToRad(acotar(c.el - mira.y * 2.2, 2, 88));
+  const dist = ventana ? c.alto / (2 * tan) : Math.max(c.alto / (2 * tan), mezcla(c.ancho, c.mAncho, celu) / (2 * tan * asp)), va = mezcla(0.1, 0.5, celu);
+  const az = MathUtils.degToRad(c.az + mira.x * orbita[0]), el = MathUtils.degToRad(acotar(c.el - mira.y * orbita[1], 2, 88));
   objetivo.set(carro + c.obj[0] + sigue[0] * va, c.obj[1], c.obj[2] + sigue[1] * va);
   cam.position.set(objetivo.x + Math.sin(az) * Math.cos(el) * dist, objetivo.y + Math.sin(el) * dist, objetivo.z + Math.cos(az) * Math.cos(el) * dist);
   cam.up.set(Math.sin(MathUtils.degToRad(c.giro)), Math.cos(MathUtils.degToRad(c.giro)), 0);
-  cam.fov = c.fov; cam.aspect = asp; cam.near = Math.max(0.1, dist * 0.08); cam.far = dist + 60;
-  const dx = mezcla(c.dx[0], c.dx[1], celu), dy = mezcla(c.dy[0], c.dy[1], celu);
+  cam.fov = ventana ? MathUtils.radToDeg(2 * Math.atan(h / (ventana.unidad * 2 * dist))) : c.fov; cam.aspect = asp; cam.near = Math.max(0.1, dist * 0.08); cam.far = dist + 60;
+  const dx = ventana ? ventana.x / w - 0.5 : mezcla(c.dx[0], c.dx[1], celu), dy = ventana ? 0.5 - ventana.y / h : mezcla(c.dy[0], c.dy[1], celu);
   cam.setViewOffset(w, h, -dx * w, dy * h, w, h);
   cam.updateProjectionMatrix();
   cam.lookAt(objetivo);

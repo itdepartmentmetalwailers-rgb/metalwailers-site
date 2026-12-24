@@ -7,6 +7,7 @@ import { Flotante } from '@/componentes/flotante';
 import { Pie } from '@/componentes/pie';
 import { Saltar } from '@/componentes/saltar';
 import { SITIO, TALLER } from '@/lib/datos';
+import { DECIDIR_LUZ } from '@/lib/luz';
 import { ADS, GTM } from '@/lib/medicion';
 import './globals.css';
 
@@ -27,12 +28,13 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: '#0e0e10', colorScheme: 'light', viewportFit: 'cover' };
 
-// Decide antes de pintar si va la película 3D o la versión en imágenes: cambiarlo después haría saltar la página entera.
+// Decide antes de pintar qué va: videos (no con movimiento reducido ni con datos medidos), escenas 3D (además, si el equipo puede) y si a
+// la portada todavía le falta prender la luz. Cambiarlo después haría saltar la página.
 // A los ocho segundos, si el JavaScript no llegó o el navegador es viejo y no lo entiende, queda como página común en vez de a medias.
-const DECIDIR = `(function(){var h=document.documentElement,n=navigator,c=n.connection||{},si=false;h.dataset.js='';try{var celu=matchMedia('(pointer: coarse)').matches;
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!c.saveData&&!/2g/.test(c.effectiveType||'')&&!(celu&&n.deviceMemory&&n.deviceMemory<4)){
-var g=document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true});si=!!g&&!!g.getExtension('EXT_color_buffer_float')||!!g&&!!g.getExtension('EXT_color_buffer_half_float');if(g){var x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()}}}catch(e){}h.dataset.cine=si?'si':'no';
-setTimeout(function(){if(!window.__mw){h.removeAttribute('data-js');h.dataset.cine='no'}},8000)})()`;
+const DECIDIR = `(function(){var h=document.documentElement,n=navigator,c=n.connection||{},quieto=false,video=false,si=false;h.dataset.js='';try{var celu=matchMedia('(pointer: coarse)').matches;
+quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;video=!quieto&&!c.saveData&&!/2g/.test(c.effectiveType||'');if(video&&!(celu&&n.deviceMemory&&n.deviceMemory<4)){
+var g=document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true});si=!!g&&!!g.getExtension('EXT_color_buffer_float')||!!g&&!!g.getExtension('EXT_color_buffer_half_float');if(g){var x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()}}}catch(e){}h.dataset.cine=si?'si':'no';h.dataset.video=video?'si':'no';${DECIDIR_LUZ}
+setTimeout(function(){if(!window.__mw){h.removeAttribute('data-js');h.dataset.cine='no';h.dataset.luz='si'}},8000)})()`;
 
 const negocio = {
   '@context': 'https://schema.org', '@type': 'LocalBusiness', '@id': `${SITIO}/#taller`, name: 'Metalwailers', url: SITIO, description: descripcion,

@@ -3,6 +3,7 @@
 .cabeza[data-tema='claro'] { color: var(--tinta); }
 .cabeza[data-tema='claro']::before { background: rgb(240 238 233 / .72); border-color: rgb(20 20 22 / .09); }
 .cabeza[data-suelto='true']::before { opacity: 0; }
+:global(html:not([data-js])) .cabeza { position: absolute; }
 .cabeza[data-oculto='true']:not([data-menu='true'], :focus-within) { transform: translateY(-102%); }
 .fila, .barra { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; height: var(--alto-encabezado); width: min(100% - 2 * var(--margen), var(--ancho)); margin-inline: auto; }
 .marca { display: inline-flex; align-items: center; gap: 11px; min-height: 44px; font-family: var(--f-titulo); font-stretch: 116%; font-weight: 640; font-size: 19px; letter-spacing: -.02em; }

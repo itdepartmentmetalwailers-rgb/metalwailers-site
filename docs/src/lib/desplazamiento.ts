@@ -8,4 +8,11 @@ export function irA(y: number, { yaMismo = false }: { yaMismo?: boolean } = {}) 
   if (lenis) lenis.scrollTo(y, { immediate: quieto, duration: 1.1, force: true });
   else scrollTo({ top: y, behavior: quieto ? 'instant' : 'smooth' });
 }
+export function saltarA(id: string) {
+  const destino = document.getElementById(id);
+  if (!destino) return false;
+  destino.setAttribute('tabindex', '-1'); destino.focus({ preventScroll: true });
+  irA(destino.getBoundingClientRect().top + scrollY, { yaMismo: true });
+  return true;
+}
 export const frenar = (si: boolean) => { if (si) lenis?.stop(); else lenis?.start(); };

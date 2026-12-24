@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Cine } from '@/cine/cine';
-import { LARGO, TOMAS, acotar, tramo } from '@/cine/medidas';
+import { LARGO, TOMAS, acotar } from '@/cine/medidas';
 import { sonido } from '@/cine/sonido';
 import { COLORES } from '@/lib/datos';
 import { irA } from '@/lib/desplazamiento';
@@ -10,6 +10,7 @@ import { Boton } from './boton';
 import { Enlace, WhatsApp } from './enlace';
 import { Imagen } from './imagen';
 import { Flecha } from './marca';
+import { Saltar } from './saltar';
 import s from './pelicula.module.css';
 
 const COPIAS = [
@@ -35,11 +36,11 @@ export function Pelicula({ portada }: { portada: ReactNode }) {
     const copias = [...sec.querySelectorAll<HTMLElement>('[data-copia]')], marcas = [...sec.querySelectorAll<HTMLElement>('[data-marca]')];
 
     const mostrar = () => {
+      if (html.dataset.cine !== 'si') return;
       const t = TOMAS.find((x) => T >= x.desde && T <= x.hasta)?.clave ?? (T < 0.42 ? 'portada' : T > TOMAS[6].hasta ? 'final' : '');
-      copias.forEach((c) => { const si = c.dataset.copia === t; if (c.dataset.activa !== String(si)) { c.dataset.activa = String(si); c.inert = !si; } });
+      copias.forEach((c) => { const si = c.dataset.copia === t; if (c.dataset.activa !== String(si)) c.dataset.activa = String(si); if (c.inert === si) c.inert = !si; });
       const paso = TOMAS.findLastIndex((x) => T >= x.desde);
       marcas.forEach((m, i) => { m.dataset.estado = i === paso ? 'va' : i < paso ? 'hecha' : 'falta'; if (i === paso) m.setAttribute('aria-current', 'step'); else m.removeAttribute('aria-current'); });
-      sec.style.setProperty('--avance', String(tramo(T, TOMAS[0].desde, TOMAS[5].hasta)));
       sec.dataset.rodando = String(T > 0.42 && T < 7.44);
       const tema: Claro = T > 7.5 ? 'claro' : 'oscuro';
       if (sec.dataset.tema !== tema) sec.dataset.tema = tema;
@@ -49,7 +50,15 @@ export function Pelicula({ portada }: { portada: ReactNode }) {
     // Al cambiar de página el observador avisa una vez más con el lienzo ya afuera, en cero.
     const medir = () => { if (!l.isConnected) return; arriba = sec.offsetTop; alto = Math.max(1, sec.offsetHeight - l.clientHeight); cine.current?.medir(l.clientWidth, l.clientHeight); leer(); };
 
-    const rendirse = () => { cine.current?.soltar(); cine.current = null; sonido.conectar(null); html.dataset.cine = 'no'; };
+    const rendirse = () => {
+      if (html.dataset.cine === 'no') return;
+      const fin = sec.getBoundingClientRect().bottom;
+      html.dataset.cine = 'no'; sec.dataset.tema = 'oscuro'; sec.dataset.rodando = 'false';
+      copias.forEach((c) => { c.inert = false; });
+      cine.current?.soltar(); cine.current = null; sonido.conectar(null);
+      // La sección pasa a medir la quinta parte. Safari no acomoda el desplazamiento solo: al que ya pasó de largo se le iría la página.
+      if (fin < 0 && !CSS.supports('overflow-anchor', 'auto')) scrollBy({ top: sec.getBoundingClientRect().bottom - fin, behavior: 'instant' });
+    };
     const cargar = async () => {
       const { Cine } = await import('@/cine/cine');
       if (!vivo) return;
@@ -57,7 +66,7 @@ export function Pelicula({ portada }: { portada: ReactNode }) {
       const primera = !recordar('mw-vista') && scrollY < 40;
       const c = new Cine({ lienzo: l, nivel: fino ? (memoria >= 8 && navigator.hardwareConcurrency >= 6 ? 'alto' : 'medio') : 'bajo', intro: primera, alLento: rendirse });
       c.alCuadro = sonido.seguir;
-      cine.current = c; sonido.conectar(c);
+      cine.current = c; if (!afuera) sonido.conectar(c);
       medir(); c.irYa(T);
       await c.preparar();
       if (!vivo) return;
@@ -65,8 +74,8 @@ export function Pelicula({ portada }: { portada: ReactNode }) {
       guardar('mw-vista', '1');
       if (!afuera && !document.hidden) c.correr();
     };
-    const visible = new IntersectionObserver(([e]) => { afuera = !e.isIntersecting; if (afuera || document.hidden) cine.current?.pausar(); else if (cine.current?.listo) cine.current.correr(); });
     const alEsconder = () => { if (document.hidden || afuera) cine.current?.pausar(); else if (cine.current?.listo) cine.current.correr(); };
+    const visible = new IntersectionObserver(([e]) => { afuera = !e.isIntersecting; sonido.conectar(afuera ? null : cine.current); alEsconder(); });
     const apurar = () => cine.current?.apurarIntro();
     const mover = (e: PointerEvent) => { if (e.pointerType === 'mouse') cine.current?.mirar((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); };
     const perdido = (e: Event) => { e.preventDefault(); rendirse(); };
@@ -130,7 +139,7 @@ export function Pelicula({ portada }: { portada: ReactNode }) {
         <nav className={s.riel} aria-label="Etapas del recorrido">
           {COPIAS.map((c) => <button key={c.clave} data-marca onClick={() => saltarA(centro(c.clave))}><span className="mono">{c.marca}</span><i aria-hidden="true" /></button>)}
         </nav>
-        <a href="#servicios" className={s.saltar}>Saltar recorrido</a>
+        <Saltar a="servicios" className={s.saltar}>Saltar recorrido</Saltar>
       </div>
     </section>
   );

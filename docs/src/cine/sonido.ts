@@ -76,6 +76,8 @@ export const sonido = {
     cine = c;
     if (c) c.sonidos = { golpe: () => prendido && taller?.golpe(), caida: () => prendido && taller?.caida(), fin: () => prendido && taller?.fin() };
     else taller?.seguir({ corte: 0, rodar: 0, plegar: 0, arco: 0, horno: 0, polvo: 0, luz: 0 });
+    // Sin escena a la vista tampoco está el botón para apagarlo: no puede quedar sonando.
+    if (prendido) taller?.volumen(c ? 0.42 : 0);
     avisar();
   },
   async alternar() {
@@ -88,5 +90,5 @@ export const sonido = {
 
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
   if (!taller || !prendido) return;
-  if (document.hidden) { taller.volumen(0, 0.05); setTimeout(() => document.hidden && taller?.dormir(), 200); } else void taller.despertar().then(() => taller?.volumen(0.42));
+  if (document.hidden) { taller.volumen(0, 0.05); setTimeout(() => document.hidden && taller?.dormir(), 200); } else void taller.despertar().then(() => taller?.volumen(cine ? 0.42 : 0));
 });

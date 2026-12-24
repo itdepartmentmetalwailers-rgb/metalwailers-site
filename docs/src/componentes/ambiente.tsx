@@ -1,21 +1,24 @@
 'use client';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { usarLenis } from '@/lib/desplazamiento';
-import { reintentarPendiente } from '@/lib/envio';
-import { vioPagina } from '@/lib/medicion';
+import { reintentarPendientes } from '@/lib/envio';
 
-// Una sola pieza en el layout: desplazamiento suave (sólo mouse), entrada de los bloques y aviso de página vista.
+// Una sola pieza en el layout: desplazamiento suave (sólo mouse), entrada de los bloques y pedidos que quedaron sin salir.
 export function Ambiente() {
   const ruta = usePathname();
-  const primera = useRef(true);
 
-  useEffect(() => reintentarPendiente(), []);
+  useEffect(() => {
+    window.__mw = true;
+    reintentarPendientes();
+    addEventListener('online', reintentarPendientes);
+    return () => removeEventListener('online', reintentarPendientes);
+  }, []);
 
   useEffect(() => {
     if (!matchMedia('(hover: hover) and (pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let l: import('lenis').default | null = null, vivo = true;
-    import('lenis').then(({ default: Lenis }) => { if (vivo) { l = new Lenis({ lerp: 0.1, autoRaf: true, anchors: true }); usarLenis(l); } });
+    import('lenis').then(({ default: Lenis }) => { if (vivo) { l = new Lenis({ lerp: 0.1, autoRaf: true, stopInertiaOnNavigate: true }); usarLenis(l); } });
     return () => { vivo = false; usarLenis(null); l?.destroy(); };
   }, []);
 
@@ -25,7 +28,6 @@ export function Ambiente() {
     mirar();
     const m = new MutationObserver(mirar);
     m.observe(document.body, { childList: true, subtree: true });
-    if (primera.current) primera.current = false; else vioPagina(ruta, document.title);
     return () => { o.disconnect(); m.disconnect(); };
   }, [ruta]);
 

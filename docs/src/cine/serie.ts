@@ -6,6 +6,8 @@ import { Curvado, Pliegue, extruir, perfilPlanchuela } from './geometria';
 import { acero, crearUniformes } from './material';
 import { A, ALA, B_ALA, FRENTE, H_ARO, LOGO_M, LOGO_W, L_PLIEGUE, R_ARO, T, T_ARO, acotar, mezcla, suave, type P } from './medidas';
 import { Post } from './post';
+import { MINIMA, Ritmo, menosEscala } from './ritmo';
+import { soltarContexto } from './contexto';
 import { entorno, texturaAcero, texturaPalabra } from './texturas';
 
 const X1 = A + L_PLIEGUE;
@@ -29,7 +31,7 @@ export class Serie {
   private r: WebGLRenderer; private post: Post; private escena = new Scene(); private cam = new PerspectiveCamera(26, 1, 1, 400);
   private U = crearUniformes(); private piezas: InstancedMesh; private sombras: InstancedMesh; private env: WebGLRenderTarget; private soltables: { dispose: () => void }[] = [];
   private lugar: Vector3[] = []; private k: Float32Array; private meta = 1; private suave = 1; private tiempo = 0; private raf = 0; private quieto = false;
-  private mira = new Vector2(); private miraObj = new Vector2(); private aux = new Object3D(); private w = 1; private h = 1; private escala = 1; private pesos: number[] = [];
+  private mira = new Vector2(); private miraObj = new Vector2(); private aux = new Object3D(); private w = 1; private h = 1; private escala = 1; private ritmo = new Ritmo();
 
   constructor(lienzo: HTMLCanvasElement, private nivel: 'alto' | 'medio' | 'bajo', readonly tope: number) {
     this.r = new WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false });
@@ -125,10 +127,10 @@ export class Serie {
     let previo = performance.now();
     const paso = (t: number) => {
       this.raf = requestAnimationFrame(paso); const dt = (t - previo) / 1000; previo = t; this.dibujar(dt);
-      if (dt < 0.25) { this.pesos.push(dt); if (this.pesos.length >= 50) { const m = this.pesos.sort((a, b) => a - b)[25]; this.pesos = []; if (m > 1 / 40 && this.escala > 0.55) { this.escala *= 0.82; this.medir(this.w, this.h); } } }
+      const m = this.ritmo.sumar(dt); if (m !== null && m > 1 / 40 && this.escala > MINIMA) { this.escala = menosEscala(this.escala, m); this.medir(this.w, this.h); }
     };
     this.raf = requestAnimationFrame(paso);
   }
   pausar() { cancelAnimationFrame(this.raf); this.raf = 0; }
-  soltar() { this.pausar(); this.piezas.geometry.dispose(); [this.piezas.material, this.sombras.material].flat().forEach((m) => m.dispose()); this.sombras.geometry.dispose(); this.piezas.dispose(); this.sombras.dispose(); this.soltables.forEach((s) => s.dispose()); this.post.soltar(); this.r.dispose(); }
+  soltar() { this.pausar(); this.piezas.geometry.dispose(); [this.piezas.material, this.sombras.material].flat().forEach((m) => m.dispose()); this.sombras.geometry.dispose(); this.piezas.dispose(); this.sombras.dispose(); this.soltables.forEach((s) => s.dispose()); this.post.soltar(); this.r.dispose(); soltarContexto(this.r); }
 }

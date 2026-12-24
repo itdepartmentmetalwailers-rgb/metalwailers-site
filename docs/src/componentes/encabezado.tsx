@@ -11,6 +11,8 @@ import { GlifoWhatsApp, Isotipo } from './marca';
 import s from './encabezado.module.css';
 
 const PAGINAS = [{ href: '/servicios', nombre: 'Servicios' }, { href: '/sobre-nosotros', nombre: 'Sobre nosotros' }, { href: '/contacto', nombre: 'Contacto' }];
+// Las que arrancan en claro: sale así desde el servidor, si no el encabezado es blanco sobre blanco hasta que carga el JavaScript.
+const CLARAS = ['/servicios', '/sobre-nosotros', '/contacto', '/privacidad'];
 
 export function Encabezado() {
   const ruta = usePathname();
@@ -23,8 +25,9 @@ export function Encabezado() {
     const leer = () => {
       pedido = 0;
       const y = scrollY, baja = y > antes + 4, sube = y < antes - 4;
-      const zona = [...document.querySelectorAll<HTMLElement>('[data-tema]')].find((e) => { const r = e.getBoundingClientRect(); return r.top <= 36 && r.bottom > 36; });
-      c.dataset.tema = zona?.dataset.tema ?? 'claro';
+      const zona = [...document.querySelectorAll<HTMLElement>('main [data-tema], footer[data-tema]')].find((e) => { const r = e.getBoundingClientRect(); return r.top <= 36 && r.bottom > 36; });
+      // Escribir el mismo valor también despierta al observador de abajo: sin esta comparación se llama a sí mismo en cada cuadro.
+      const tema = zona?.dataset.tema ?? 'claro'; if (c.dataset.tema !== tema) c.dataset.tema = tema;
       c.dataset.suelto = String(y < 24 || zona?.hasAttribute('data-suelto') || false);
       if (y < 120) c.dataset.oculto = 'false'; else if (baja) c.dataset.oculto = 'true'; else if (sube) c.dataset.oculto = 'false';
       if (baja || sube) antes = y;
@@ -52,11 +55,11 @@ export function Encabezado() {
 
   return (
     <>
-      <header ref={cab} className={s.cabeza} data-tema="oscuro" data-suelto="true" data-oculto="false" data-menu={abierto}>
+      <header ref={cab} className={s.cabeza} data-tema={CLARAS.includes(ruta) ? 'claro' : 'oscuro'} data-suelto="true" data-oculto="false" data-menu={abierto}>
         <div className={s.fila}>
-          <Enlace href="/" className={s.marca} aria-label="Metalwailers, ir al inicio" onClick={() => tocoMenu('Inicio', 'header')}><Isotipo className={s.iso} /><span>Metalwailers</span></Enlace>
+          <Enlace href="/" className={s.marca} aria-label="Metalwailers, ir al inicio" onClick={() => tocoMenu('Inicio', 'header', '/')}><Isotipo className={s.iso} /><span>Metalwailers</span></Enlace>
           <nav className={s.nav} aria-label="Principal">
-            {PAGINAS.map((p) => <Enlace key={p.href} href={p.href} aria-current={ruta === p.href || ruta.startsWith(`${p.href}/`) ? 'page' : undefined} onClick={() => tocoMenu(p.nombre, 'header')}>{p.nombre}</Enlace>)}
+            {PAGINAS.map((p) => <Enlace key={p.href} href={p.href} aria-current={ruta === p.href || ruta.startsWith(`${p.href}/`) ? 'page' : undefined} onClick={() => tocoMenu(p.nombre, 'header', p.href)}>{p.nombre}</Enlace>)}
           </nav>
           <div className={s.acciones}>
             <BotonSonido />
@@ -71,7 +74,7 @@ export function Encabezado() {
           <button className={s.cerrar} onClick={() => cerrar()} aria-label="Cerrar el menú"><i /><i /></button>
         </div>
         <nav aria-label="Menú">
-          {[{ href: '/', nombre: 'Inicio' }, ...PAGINAS].map((p) => <Enlace key={p.href} href={p.href} replace aria-current={ruta === p.href ? 'page' : undefined} onClick={() => { tocoMenu(p.nombre, 'header'); cerrar(true); }}>{p.nombre}</Enlace>)}
+          {[{ href: '/', nombre: 'Inicio' }, ...PAGINAS].map((p) => <Enlace key={p.href} href={p.href} replace aria-current={ruta === p.href ? 'page' : undefined} onClick={() => { tocoMenu(p.nombre, 'menu', p.href); cerrar(true); }}>{p.nombre}</Enlace>)}
         </nav>
         <WhatsApp lugar="header" className={s.wa} onClick={() => cerrar()}><GlifoWhatsApp className={s.glifo} />{TALLER.telefonoVisible}</WhatsApp>
       </dialog>

@@ -21,8 +21,8 @@ export default function Privacidad() {
           <h2>Para qué</h2>
           <p>Para responderte, armar el presupuesto y hacer el seguimiento del trabajo. No vendemos tus datos ni los usamos para mandarte publicidad.</p>
           <h2>Medición de la página</h2>
-          <p>Usamos herramientas de Google para contar las visitas y saber qué anuncio las trajo. Google puede guardar cookies en tu navegador. Las podés borrar o bloquear desde su configuración, y la página funciona igual.</p>
-          <p>Mientras escribís el formulario, tu navegador guarda un borrador para que no lo pierdas. Se borra al enviarlo o al cerrar la pestaña.</p>
+          <p>Usamos herramientas de Google para contar las visitas y saber qué anuncio las trajo. Google puede guardar cookies en tu navegador. Las podés borrar o bloquear desde su configuración, y la página funciona igual. Si nos mandás el formulario, Google también puede recibir tu nombre y tu teléfono convertidos en un código, para saber si el contacto vino de un anuncio.</p>
+          <p>Mientras escribís el formulario, tu navegador guarda una copia para que no la pierdas. Se borra al cerrar la pestaña. Si justo no hay conexión, el pedido queda en tu navegador hasta dos días y se manda solo cuando volvés a entrar.</p>
           <h2>Tus derechos</h2>
           <p>Podés pedirnos ver, corregir o borrar tus datos en cualquier momento, sin costo. Escribinos a {mail} y lo hacemos.</p>
           <p>Te amparan los artículos 14 y 16 de la Ley 25.326 de Protección de Datos Personales. La Agencia de Acceso a la Información Pública, órgano de control de esa ley, recibe las denuncias y los reclamos de quienes sientan afectados sus derechos.</p>

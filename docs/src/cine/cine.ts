@@ -12,6 +12,8 @@ import {
   A, ALA, B_ALA, COLUMNAS, DESARROLLO, FILAS, FRENTE, H_ARO, HOJA, LARGO, LOGO_M, LOGO_W, L_PLIEGUE, PASO, R_ARO, T, TOMAS, T_ARO, acotar, agujeroEn, masSuave, mezcla, salida, suave, tramo, type ClaveToma, type P,
 } from './medidas';
 import { Post } from './post';
+import { MINIMA, Ritmo, menosEscala } from './ritmo';
+import { soltarContexto } from './contexto';
 import { entorno, texturaAcero, texturaCorte, texturaPalabra } from './texturas';
 
 export type Nivel = 'alto' | 'medio' | 'bajo';
@@ -56,7 +58,7 @@ export class Cine {
   private mira = new Vector2(); private miraObj = new Vector2();
   private entornos: { taller: WebGLRenderTarget; estudio: WebGLRenderTarget };
   private soltables: { dispose: () => void }[] = [];
-  private pesos: number[] = [];
+  private ritmo = new Ritmo();
   sonidos: Sonidos = {}; alCuadro?: () => void;
   estado = { corte: 0, rodar: 0, plegar: 0, arco: 0, horno: 0, polvo: 0, luz: 0 };
   listo = false;
@@ -198,10 +200,10 @@ export class Cine {
     poner(2, mezcla(-1.5, 0, tibio) + m.x, mezcla(9, 5, tibio), mezcla(-6.4, -7, tibio), 0, mezcla(0, 1.2, tibio), 0, mezcla(5.4, 4, tibio), mezcla(0.32, 3.2, tibio), mezcla(1, 2.6, tibio), mezcla(1, 0.92, tibio), mezcla(1, 0.3, tibio), mezcla(1.7 * k, 2.2, tibio));
   }
 
-  private cuadro(dt: number) {
+  private cuadro(dt: number, dtT = dt) {
     const U = this.U, ahora = this.tiempo;
     const antes = this.T;
-    this.T += (this.objetivoT - this.T) * (1 - Math.exp(-dt * 9));
+    this.T += (this.objetivoT - this.T) * (1 - Math.exp(-dtT * 9));
     if (Math.abs(this.objetivoT - this.T) < 1e-5) this.T = this.objetivoT;
     const T_ = this.T;
     this.velT = mezcla(this.velT, Math.abs(T_ - antes) / Math.max(dt, 1e-3), 0.2);
@@ -389,7 +391,8 @@ export class Cine {
     this.post.sol.set(this.v.x * 0.5 + 0.5, this.v.y * 0.5 + 0.5);
   }
 
-  dibujar(dt = 1 / 60) { this.cuadro(Math.min(dt, 0.05)); this.post.dibujar(this.escena, this.cam); }
+  // La escena sigue al scroll en tiempo real aunque el equipo vaya a pocos cuadros; la física se queda en pasos cortos.
+  dibujar(dt = 1 / 60) { this.cuadro(Math.min(dt, 0.05), Math.min(dt, 0.25)); this.post.dibujar(this.escena, this.cam); }
 
   async preparar() {
     this.r.compile(this.escena, this.cam);
@@ -422,17 +425,15 @@ export class Cine {
   get corriendo() { return this.raf !== 0; }
 
   private vigilar(dt: number) {
-    if (dt > 0.25) return;
-    this.pesos.push(dt);
-    if (this.pesos.length < 50) return;
-    const m = [...this.pesos].sort((a, b) => a - b)[25]; this.pesos = [];
-    if (m > 1 / 40 && this.escala > 0.55) { this.escala *= 0.82; this.medir(this.ancho, this.alto); }
-    else if (m > 1 / 18 && this.escala <= 0.55) this.op.alLento?.();
+    const m = this.ritmo.sumar(dt);
+    if (m === null) return;
+    if (m > 1 / 40 && this.escala > MINIMA) { this.escala = menosEscala(this.escala, m); this.medir(this.ancho, this.alto); }
+    else if (m > 1 / 18 && this.escala <= MINIMA) this.op.alLento?.();
   }
 
   soltar() {
     this.pausar();
     this.escena.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); [o.material].flat().forEach((m) => m.dispose()); } });
-    this.soltables.forEach((s) => s.dispose()); this.spot.shadow.map?.dispose(); this.post.soltar(); this.r.dispose();
+    this.soltables.forEach((s) => s.dispose()); this.spot.shadow.map?.dispose(); this.post.soltar(); this.r.dispose(); soltarContexto(this.r);
   }
 }

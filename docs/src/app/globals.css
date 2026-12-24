@@ -32,6 +32,7 @@
   address { font-style: normal; }
   ::selection { background: var(--oxido); color: var(--cal); }
   :focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; border-radius: 2px; }
+  :is(main, section)[tabindex='-1'] { outline: none; }
   [hidden] { display: none !important; }
 
   .oscuro { --fondo: var(--carbon); --texto: var(--cal); --segundo: #a2a7ad; --linea: rgb(246 244 239 / .13); --acento: var(--oxido-vivo); }

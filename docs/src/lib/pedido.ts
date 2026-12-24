@@ -29,6 +29,9 @@ export function erroresDe(p: Pedido): Errores {
   return e;
 }
 
+// El teléfono viaja ya limpio: el CRM rechaza el 15 y el 0 cuando vienen con el +54 adelante, y ese pedido se perdería.
+export const cuerpoDe = (id: string, p: Pedido, pagina: string, web2: string) => ({ id, ...p, telefono: `+549${digitosDe(p.telefono)}`, pagina, web2 });
+
 // El CRM reconoce esta línea cuando llega el mensaje: así sabe que el número es de quien llenó el formulario.
 export const codigoDe = (id: string) => `Pedido web ${id.slice(0, 8).toUpperCase()}`;
 

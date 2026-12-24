@@ -15,7 +15,8 @@ export const TALLER = {
 };
 
 export const SALUDO = 'Hola, quiero pedir un presupuesto.';
-export const enlaceWhatsApp = (texto = SALUDO) => `https://wa.me/${TALLER.whatsapp}?text=${encodeURIComponent(texto)}`;
+export const CHAT = `https://wa.me/${TALLER.whatsapp}`;
+export const enlaceWhatsApp = (texto = SALUDO) => `${CHAT}?text=${encodeURIComponent(texto)}`;
 
 export const SECTORES = ['Construcción', 'Automotriz', 'Minería', 'Energía', 'Gastronomía', 'Industria', 'Medicina', 'Agro'];
 

@@ -25,6 +25,9 @@
 .ficha:has(:focus-visible) { filter: drop-shadow(0 0 0 var(--oxido)); }
 .ficha:has(:focus-visible)::before { background: var(--oxido); inset: 2px; }
 .trampa { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.sinJs { display: none; font-weight: 500; }
+:global(html:not([data-js])) .sinJs { display: block; }
+.sinJs a { text-decoration: underline; text-underline-offset: 4px; }
 .enviar { display: grid; gap: 14px; }
 .wa { position: relative; width: 21px; flex: none; }
 .legal { font-size: 15px; color: var(--segundo); }

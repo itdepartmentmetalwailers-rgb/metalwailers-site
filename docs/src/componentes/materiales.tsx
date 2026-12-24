@@ -27,10 +27,12 @@ export function Materiales() {
     cerca.observe(sec);
     const mover = (e: PointerEvent) => { const r = l.getBoundingClientRect(); placa.current?.mirar((e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height); };
     // En el celular no hay puntero: el brillo lo mueve el desplazamiento.
-    const rodar = () => { if (matchMedia('(hover: hover)').matches) return; const r = l.getBoundingClientRect(), k = 1 - (r.top + r.height / 2) / innerHeight; placa.current?.mirar(0.12 + k * 0.76, 0.62); };
+    const rodar = () => { if (matchMedia('(hover: hover)').matches) return; const r = l.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; const k = 1 - (r.top + r.height / 2) / innerHeight; placa.current?.mirar(0.12 + k * 0.76, 0.62); };
+    const perdido = () => { placa.current?.soltar(); placa.current = null; sec.dataset.lista = 'no'; };
     const ro = new ResizeObserver(() => placa.current?.medir()); ro.observe(l);
+    l.addEventListener('webglcontextlost', perdido);
     sec.addEventListener('pointermove', mover, { passive: true }); addEventListener('scroll', rodar, { passive: true });
-    return () => { vivo = false; cerca.disconnect(); ro.disconnect(); sec.removeEventListener('pointermove', mover); removeEventListener('scroll', rodar); placa.current?.soltar(); placa.current = null; };
+    return () => { vivo = false; cerca.disconnect(); ro.disconnect(); sec.removeEventListener('pointermove', mover); removeEventListener('scroll', rodar); l.removeEventListener('webglcontextlost', perdido); placa.current?.soltar(); placa.current = null; };
   }, []);
 
   return (

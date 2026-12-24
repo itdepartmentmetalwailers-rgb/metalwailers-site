@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VACIO, codigoDe, digitosDe, erroresDe, mensajeDe } from './pedido';
+import { VACIO, codigoDe, cuerpoDe, digitosDe, erroresDe, mensajeDe } from './pedido';
 
 const completo = { ...VACIO, nombre: 'Marta', telefono: '11 2345-6789', detalle: 'Diez soportes de 20 x 30 cm' };
 
@@ -8,6 +8,14 @@ describe('digitosDe', () => {
     ['11 2345-6789', '1123456789'], ['+54 9 11 2345-6789', '1123456789'], ['011 2345 6789', '1123456789'], ['011 15 2345-6789', '1123456789'],
     ['54 11 2345 6789', '1123456789'], ['0351 15 234-5678', '3512345678'], ['+54 9 2966 41-2345', '2966412345'], ['02966 15 412345', '2966412345'],
   ])('%s', (escrito, limpio) => expect(digitosDe(escrito)).toBe(limpio));
+});
+
+describe('cuerpoDe', () => {
+  it.each(['11 2345-6789', '+54 11 15 2345-6789', '+54 9 11 15 2345-6789', '+54 (011) 2345-6789', '0054 11 2345 6789', '011 15 2345 6789'])('manda %s como lo entiende el CRM', (telefono) =>
+    expect(cuerpoDe('x', { ...completo, telefono }, '/contacto', '')).toMatchObject({ id: 'x', nombre: 'Marta', telefono: '+5491123456789', pagina: '/contacto', web2: '' }));
+  it('también con el 15 en el medio de un número del interior', () => {
+    for (const telefono of ['+54 351 15 412-3456', '0351 15 412 3456', '351 412 3456']) expect(cuerpoDe('x', { ...completo, telefono }, '/', '').telefono).toBe('+5493514123456');
+  });
 });
 
 describe('erroresDe', () => {

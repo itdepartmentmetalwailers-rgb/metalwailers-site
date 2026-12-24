@@ -15,5 +15,5 @@
 .fija img { object-fit: cover; clip-path: var(--corte); }
 .lienzo { opacity: 0; transition: opacity .4s; }
 .materiales[data-lista='si'] .lienzo { opacity: 1; }
-.materiales:not([data-lista='no']) .fija { display: none; }
+:global(html[data-js]) .materiales:not([data-lista='no']) .fija { display: none; }
 @media (min-width: 900px) { .letra { grid-column: 1 / span 5; gap: 34px; } .muestra { grid-column: 6 / -1; aspect-ratio: 16 / 11; margin: 0 -24px 0 0; } }

@@ -19,11 +19,13 @@ type Props = { params: Promise<{ slug: string }> };
 export const dynamicParams = false;
 export const generateStaticParams = () => SERVICIOS.map(({ slug }) => ({ slug }));
 
+const recortar = (t: string) => (t.length <= 158 ? t : t.slice(0, 158).replace(/[\s,.:;]+\S*$/, '…'));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const x = servicioDe((await params).slug);
   if (!x) return {};
   const ruta = `/servicios/${x.slug}`;
-  return { title: `${x.nombre} en Tigre, Buenos Aires`, description: `${x.linea} ${x.que[0]}`.slice(0, 158).replace(/\s+\S*$/, '…'), ...fichaDe(ruta, x.slug, RENDERS[x.slug]) };
+  return { title: `${x.nombre} en Tigre, Buenos Aires`, description: recortar(`${x.linea} ${x.que[0]}`), ...fichaDe(ruta, x.slug, RENDERS[x.slug]) };
 }
 
 export default async function Servicio({ params }: Props) {

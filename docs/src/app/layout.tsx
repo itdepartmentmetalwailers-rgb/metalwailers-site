@@ -5,6 +5,7 @@ import { Ambiente } from '@/componentes/ambiente';
 import { Encabezado } from '@/componentes/encabezado';
 import { Flotante } from '@/componentes/flotante';
 import { Pie } from '@/componentes/pie';
+import { Saltar } from '@/componentes/saltar';
 import { SITIO, TALLER } from '@/lib/datos';
 import { ADS, GTM } from '@/lib/medicion';
 import './globals.css';
@@ -27,9 +28,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#0e0e10', colorScheme: 'light', viewportFit: 'cover' };
 
 // Decide antes de pintar si va la película 3D o la versión en imágenes: cambiarlo después haría saltar la página entera.
+// A los ocho segundos, si el JavaScript no llegó o el navegador es viejo y no lo entiende, queda como página común en vez de a medias.
 const DECIDIR = `(function(){var h=document.documentElement,n=navigator,c=n.connection||{},si=false;h.dataset.js='';try{var celu=matchMedia('(pointer: coarse)').matches;
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!c.saveData&&!/2g/.test(c.effectiveType||'')&&!(celu&&n.deviceMemory&&n.deviceMemory<4)){
-var g=document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true});si=!!g&&!!g.getExtension('EXT_color_buffer_float')||!!g&&!!g.getExtension('EXT_color_buffer_half_float');if(g){var x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()}}}catch(e){}h.dataset.cine=si?'si':'no'})()`;
+var g=document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true});si=!!g&&!!g.getExtension('EXT_color_buffer_float')||!!g&&!!g.getExtension('EXT_color_buffer_half_float');if(g){var x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()}}}catch(e){}h.dataset.cine=si?'si':'no';
+setTimeout(function(){if(!window.__mw){h.removeAttribute('data-js');h.dataset.cine='no'}},8000)})()`;
 
 const negocio = {
   '@context': 'https://schema.org', '@type': 'LocalBusiness', '@id': `${SITIO}/#taller`, name: 'Metalwailers', url: SITIO, description: descripcion,
@@ -43,7 +46,7 @@ export default function Raiz({ children }: { children: React.ReactNode }) {
     <html lang="es-AR" className={`${titulo.variable} ${texto.variable} ${mono.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: DECIDIR }} /></head>
       <body>
-        <a href="#contenido" className="saltear">Ir al contenido</a>
+        <Saltar a="contenido" className="saltear">Ir al contenido</Saltar>
         <Encabezado />
         {children}
         <Pie />

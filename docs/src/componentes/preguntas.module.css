@@ -10,6 +10,7 @@
 .tarjeta[data-abierta='true'] .circulo { background: var(--tinta); border-color: var(--tinta); color: var(--cal); }
 .tarjeta[data-abierta='true'] .circulo svg { transform: rotate(180deg); }
 .respuesta { max-width: 58ch; padding: 0 72px 24px 20px; color: var(--segundo); opacity: 0; transform: translateY(-6px); transition: opacity .2s, transform .38s var(--entra); }
+:global(html:not([data-js])) .respuesta { opacity: 1; transform: none; }
 .tarjeta[data-abierta='true'] .respuesta { opacity: 1; transform: none; transition: opacity .4s .08s, transform .45s var(--entra); }
 @media (min-width: 900px) { .tarjeta summary { min-height: 84px; padding: 16px 22px 16px 28px; } .tarjeta h3 { font-size: 20px; } .respuesta { padding: 0 90px 30px 28px; } }
 @media (hover: hover) and (pointer: fine) { .tarjeta:hover { background: rgb(255 255 255 / .72); } }

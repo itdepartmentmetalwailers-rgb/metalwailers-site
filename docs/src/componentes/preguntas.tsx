@@ -17,6 +17,9 @@ function mover(d: HTMLDetailsElement, abrir: boolean) {
   a.onfinish = () => { d.open = abrir; d.style.overflow = ''; };
 }
 
+// El buscador del navegador abre la tarjeta por su cuenta cuando la palabra está adentro: sin esto la respuesta queda invisible.
+function seAbrioSola(d: HTMLDetailsElement) { if (d.open && d.dataset.abierta !== 'true' && !d.getAnimations().length) d.dataset.abierta = 'true'; }
+
 export function Preguntas({ lista }: { lista: Pregunta[] }) {
   const tocar = (e: MouseEvent<HTMLDetailsElement>) => {
     const d = e.currentTarget, t = e.target as Element;
@@ -28,7 +31,7 @@ export function Preguntas({ lista }: { lista: Pregunta[] }) {
   return (
     <div className={s.lista}>
       {lista.map((x) => (
-        <details key={x.p} className={s.tarjeta} data-abierta="false" onClick={tocar} data-aparece>
+        <details key={x.p} className={s.tarjeta} data-abierta="false" onClick={tocar} onToggle={(e) => seAbrioSola(e.currentTarget)} data-aparece>
           <summary><h3>{x.p}</h3><span className={s.circulo} aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square"><path d="M5 8l5 5 5-5" /></svg></span></summary>
           <p className={s.respuesta}>{x.r}</p>
         </details>

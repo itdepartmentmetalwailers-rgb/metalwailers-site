@@ -12,6 +12,10 @@ describe('anuncioDirecto', () => {
     expect(de('Hola! Vi el anuncio y quiero precios y medidas del fogonero')).toBe('120252737700310171');
   });
 
+  it('aguanta que la persona edite el final del mensaje', () => {
+    expect(de('Hola! Vi el anuncio y quiero saber el valor y forma de pago del 15 y 20')).toBe('120252737700310171');
+  });
+
   it('no marca charlas comunes ni mensajes nuestros', () => {
     expect(de('Hola! Quiero saber qué fogonero me conviene')).toBeNull();
     expect(de('Vi el anuncio de las medidas', true)).toBeNull();

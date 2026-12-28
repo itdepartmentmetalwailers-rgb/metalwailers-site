@@ -27,6 +27,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // El link de los anuncios: public/ no sirve index.html solo.
+  async rewrites() {
+    return { beforeFiles: [{ source: "/anuncio", destination: "/anuncio/index.html" }], afterFiles: [], fallback: [] };
+  },
   async headers() {
     return [
       {

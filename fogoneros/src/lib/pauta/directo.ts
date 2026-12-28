@@ -1,14 +1,17 @@
-// Anuncios que abren el chat por link (wa.me) en vez de "clic a WhatsApp". Por ese camino Meta no
-// manda el id del anuncio ni cuenta la charla: lo único que dice de dónde viene es el mensaje
-// precargado. Si se cambia ese texto en el anuncio, se cambia acá (campaña 120252736670870171).
+// Anuncios que llegan al chat por una página nuestra (public/anuncio) en vez de "clic a WhatsApp".
+// Por ese camino Meta no manda el id del anuncio ni cuenta la charla: lo único que dice de dónde
+// viene es el mensaje precargado. Texto y anuncio se cambian juntos (campaña 120252737698990171).
 const DIRECTOS: { marca: RegExp; anuncioId: string }[] = [
-  { marca: /vi el anuncio de las medidas/i, anuncioId: '120252736704040171' },
-  { marca: /vi el anuncio de los 3 errores/i, anuncioId: '120252736706150171' },
-  { marca: /vi el anuncio de las 5 cosas/i, anuncioId: '120252736708970171' },
-  { marca: /vi el anuncio y quiero precios y medidas/i, anuncioId: '120252736711400171' },
+  { marca: /vi el anuncio de las medidas/i, anuncioId: '120252737699550171' },
+  { marca: /vi el anuncio de los 3 errores/i, anuncioId: '120252737699480171' },
+  { marca: /vi el anuncio de las 5 cosas/i, anuncioId: '120252737699960171' },
+  { marca: /vi el anuncio y quiero precios y medidas/i, anuncioId: '120252737700310171' },
 ];
 
-export const IDS_DIRECTOS = DIRECTOS.map((d) => d.anuncioId);
+// Los de la primera versión (28/12, campaña 120252736670870171): sus charlas se siguen contando.
+const ANTERIORES = ['120252736704040171', '120252736706150171', '120252736708970171', '120252736711400171'];
+
+export const IDS_DIRECTOS = [...DIRECTOS.map((d) => d.anuncioId), ...ANTERIORES];
 
 export function anuncioDirecto(m: { fromMe: boolean; texto: string | null }): string | null {
   if (m.fromMe) return null;

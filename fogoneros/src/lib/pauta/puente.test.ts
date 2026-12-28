@@ -8,7 +8,8 @@ describe('página de los anuncios', () => {
   it('cada mensaje precargado se atribuye a un anuncio distinto', () => {
     const mensajes = [...html.matchAll(/'(Hola! Vi el anuncio[^']+)'/g)].map((m) => m[1]);
     const ids = mensajes.map((texto) => anuncioDirecto({ fromMe: false, texto }));
-    expect([...ids].sort()).toEqual([...IDS_DIRECTOS].sort());
+    expect(new Set(ids).size).toBe(4);
+    for (const id of ids) expect(IDS_DIRECTOS).toContain(id);
   });
 
   it('el botón anda sin JavaScript y va al número de Fogoneros', () => {

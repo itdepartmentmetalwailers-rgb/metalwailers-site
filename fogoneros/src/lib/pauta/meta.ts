@@ -13,7 +13,7 @@ const CHARLA = 'onsite_conversion.messaging_conversation_started_7d';
 
 // Las versiones y el conjunto de prueba de un mismo video son un solo anuncio para quien mira.
 export function nombreAnuncio(crudo: string) {
-  const base = crudo.replace(/\s*·\s*(prueba|directo)$/i, '').replace(/\s+v\d+$/i, '').trim();
+  const base = crudo.replace(/\s*·\s*(prueba|directo|pagina)$/i, '').replace(/\s+v\d+$/i, '').trim();
   return base.replace(/^Papa Noel/i, 'Papá Noel').replace(/^Veni a verlo/i, 'Vení a verlo').replace(/^Que medida/i, 'Qué medida');
 }
 

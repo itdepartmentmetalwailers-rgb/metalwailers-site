@@ -73,11 +73,18 @@ h1{font:800 clamp(32px,9.5vw,42px)/1.02 Titulo,sans-serif;letter-spacing:-.03em;
   var datos='phone=5491171070390&text='+encodeURIComponent(T[a][2]);
   var web='https://api.whatsapp.com/send?'+datos;
   $('boton').href=web;
+  // Píxel de la cuenta de Fogoneros: Contact es lo que la campaña optimiza. Se carga después de la
+  // página; lo que se toque antes queda en la cola de fbq.
+  var f=window.fbq=function(){f.callMethod?f.callMethod.apply(f,arguments):f.queue.push(arguments)};
+  window._fbq=f;f.push=f;f.loaded=true;f.version='2.0';f.queue=[];
+  f('init','2121935965171886');f('track','PageView');
+  addEventListener('load',function(){var s=document.createElement('script');s.async=true;s.src='https://connect.facebook.net/es_LA/fbevents.js';document.head.appendChild(s)});
   function contar(que){try{navigator.sendBeacon('/api/puente?a='+a+'&e='+que)}catch(e){}}
   contar('vista');
   var celular=/Android|iPhone|iPad/i.test(navigator.userAgent),espera;
   $('boton').addEventListener('click',function(ev){
     contar('toque');
+    f('track','Contact',{content_name:a});
     if(!celular)return;
     // El navegador de Facebook no pasa los links web a la app: whatsapp:// la abre de una.
     ev.preventDefault();

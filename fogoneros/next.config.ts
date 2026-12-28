@@ -44,6 +44,11 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "microphone=(self), camera=(), geolocation=()" },
         ],
       },
+      {
+        // Va después de la general: para la misma clave gana la última. Sólo esta página mide con Meta.
+        source: "/anuncio",
+        headers: [{ key: "Content-Security-Policy", value: politica.replace("connect-src 'self'", "connect-src 'self' https://www.facebook.com https://connect.facebook.net") }],
+      },
     ];
   },
 };

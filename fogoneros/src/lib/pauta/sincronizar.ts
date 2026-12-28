@@ -1,6 +1,7 @@
 import 'server-only';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { hoyAR } from '@/lib/periodo';
+import { IDS_DIRECTOS, sumarCharlasDirectas } from './directo';
 import { filaDePauta, type FilaMeta } from './meta';
 
 // Cuenta publicitaria que usa sólo Fogoneros: toda campaña nueva entra sola.
@@ -54,7 +55,9 @@ export async function sincronizarPauta() {
   ]);
 
   if (filas.length) {
-    const { error } = await db.from('fg_pauta_dia').upsert(filas.map(filaDePauta));
+    const { data: chats, error: fallo } = await db.from('fg_chats').select('anuncio_id,creado').in('anuncio_id', IDS_DIRECTOS).limit(5000);
+    if (fallo) throw new Error(fallo.message);
+    const { error } = await db.from('fg_pauta_dia').upsert(sumarCharlasDirectas(filas.map(filaDePauta), chats ?? []));
     if (error) throw new Error(error.message);
   }
   const porDia = campanas.data.filter((c) => c.effective_status === 'ACTIVE').reduce((s, c) => s + Number(c.daily_budget ?? 0), 0);

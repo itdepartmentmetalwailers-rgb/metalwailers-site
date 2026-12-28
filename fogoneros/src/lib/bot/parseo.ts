@@ -1,3 +1,4 @@
+import { anuncioDirecto } from '@/lib/pauta/directo';
 import type { TipoMensaje } from '@/lib/tipos';
 import { recortar } from './salida';
 
@@ -171,6 +172,8 @@ function parsearMensaje(item: unknown, ahoraMs: number): MensajeEntrante | null 
 
   const { telefono, lid } = direcciones(key, item);
   const fromMe = esFromMe(key.fromMe);
+  const anuncio = anuncioDe(item, mensaje);
+  const directo = anuncio.anuncioId ? null : anuncioDirecto({ fromMe, texto: contenido.texto });
   return {
     waId,
     fromMe,
@@ -178,8 +181,9 @@ function parsearMensaje(item: unknown, ahoraMs: number): MensajeEntrante | null 
     lid: lid?.jid ?? null,
     telefono: telefono?.digitos ?? null,
     nombre: fromMe ? null : textoNoVacio(item.pushName)?.trim() ?? null,
-    origen: origenDe(item, mensaje),
-    ...anuncioDe(item, mensaje),
+    origen: origenDe(item, mensaje) ?? (directo ? 'instagram' : null),
+    ...anuncio,
+    ...(directo ? { anuncioId: directo } : {}),
     atrasado: edadMs > VENTANA_MS,
     enviadoAt: segundos === null ? null : new Date(segundos * 1000).toISOString(),
     crudo: item,

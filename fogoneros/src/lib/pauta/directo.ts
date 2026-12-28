@@ -5,7 +5,7 @@ const DIRECTOS: { marca: RegExp; anuncioId: string }[] = [
   { marca: /vi el anuncio de las medidas/i, anuncioId: '120252737699550171' },
   { marca: /vi el anuncio de los 3 errores/i, anuncioId: '120252737699480171' },
   { marca: /vi el anuncio de las 5 cosas/i, anuncioId: '120252737699960171' },
-  { marca: /vi el anuncio y quiero precios y medidas/i, anuncioId: '120252737700310171' },
+  { marca: /vi el anuncio y quiero/i, anuncioId: '120252737700310171' },
 ];
 
 // Los de la primera versión (28/12, campaña 120252736670870171): sus charlas se siguen contando.

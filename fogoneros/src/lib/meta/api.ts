@@ -1,4 +1,5 @@
 import 'server-only';
+import { MAX_ADJUNTO_BYTES } from '@/lib/adjuntos';
 import { formatoDeAudio } from '@/lib/audio-formato';
 import { GRAPH_VERSION } from './app';
 import { MOTIVO_VENTANA, type ConexionMeta } from './conexion';
@@ -129,11 +130,16 @@ export async function mediaPorMeta(c: ConexionMeta, numero: string, media: Media
 }
 
 export async function bajarDeMeta(c: ConexionMeta, mediaId: string, timeoutMs = TIMEOUT_ARCHIVO_MS): Promise<{ base64: string; mimetype: string | null } | null> {
-  const { url, mime_type } = await graph<{ url?: string; mime_type?: string }>(encodeURIComponent(mediaId), c.token);
+  const { url, mime_type, file_size } = await graph<{ url?: string; mime_type?: string; file_size?: number }>(encodeURIComponent(mediaId), c.token);
   // El token viaja en este pedido: sólo a los servidores de Meta.
   const host = url ? new URL(url).hostname : '';
   if (!url || !/(^|\.)(facebook\.com|fbcdn\.net|fbsbx\.com|whatsapp\.net)$/.test(host)) return null;
+  if (Number(file_size) > MAX_ADJUNTO_BYTES) throw new Error('Archivo por encima del tope');
   const r = await fetch(url, { headers: { authorization: `Bearer ${c.token}` }, signal: AbortSignal.timeout(timeoutMs) });
   if (!r.ok) throw new MetaError(r.status, null, 'No pude bajar el archivo de Meta');
+  if (Number(r.headers.get('content-length')) > MAX_ADJUNTO_BYTES) {
+    await r.body?.cancel();
+    throw new Error('Archivo por encima del tope');
+  }
   return { base64: Buffer.from(await r.arrayBuffer()).toString('base64'), mimetype: mime_type ?? null };
 }

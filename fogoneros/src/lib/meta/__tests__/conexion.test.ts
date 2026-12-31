@@ -93,6 +93,12 @@ describe('por dónde salen los mensajes', () => {
     expect(await bajarMedia({ metaMediaId: '99' })).toBeNull();
     expect(pedidos).toHaveLength(1);
   });
+  it('un archivo demasiado grande no se baja', async () => {
+    conectada();
+    responder = () => ({ json: { url: 'https://lookaside.fbsbx.com/a', file_size: 90 * 1024 * 1024 } });
+    await expect(bajarMedia({ metaMediaId: '99' })).rejects.toThrow('tope');
+    expect(pedidos).toHaveLength(1);
+  });
   it('el motivo se entiende', async () => {
     conectada();
     responder = () => ({ status: 400, json: { error: { code: 131047, message: 'Re-engagement message' } } });

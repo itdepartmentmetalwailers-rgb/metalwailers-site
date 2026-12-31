@@ -352,9 +352,13 @@ async function mandarSeguimiento(chat: Chat, ahora: Date): Promise<boolean> {
 export async function seguirLeads(ahora = new Date()): Promise<number> {
   if (SOLO_ESCUCHAR || !enHorario(ahora)) return 0;
   const db = supabaseAdmin();
-  const { data: config, error: errorConfig } = await db.from('fg_config').select('bot_activo, wa_estado').eq('id', 1).single();
+  const { data: config, error: errorConfig } = await db.from('fg_config').select('bot_activo, wa_estado, wa_via').eq('id', 1).single();
   if (errorConfig || !config) throw new Error(`No pude leer la config: ${errorConfig?.code}`);
   if (!config.bot_activo || config.wa_estado !== 'conectado') return 0;
+
+  // Por Meta, después de 24 h sólo se puede escribir pagando una plantilla: no sale ninguno y
+  // tampoco se les gasta la cuenta.
+  if (config.wa_via === 'meta') return 0;
 
   // Los que esperan una semana son los más viejos: sin filtrar etiqueta y último intento acá,
   // llenan el límite y los que tocan hoy no llegan a leerse.

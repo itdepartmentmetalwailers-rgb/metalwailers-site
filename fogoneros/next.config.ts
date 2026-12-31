@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).host : null;
 
+// La ventana de Meta para conectar el WhatsApp (/whatsapp) y la medición de /anuncio. Va en todas
+// porque al panel se entra por otra página y el navegador conserva la política de la primera.
+const meta = 'https://www.facebook.com https://connect.facebook.net https://graph.facebook.com';
+
 // Sin script-src a propósito: el arranque de Next va inline y exigiría nonces en cada
 // página. connect-src sólo en producción porque en local rompería el websocket de recarga.
 const politica = [
@@ -9,7 +13,7 @@ const politica = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  ...(supabase && process.env.NODE_ENV === 'production' ? [`connect-src 'self' https://${supabase} wss://${supabase}`] : []),
+  ...(supabase && process.env.NODE_ENV === 'production' ? [`connect-src 'self' https://${supabase} wss://${supabase} ${meta}`] : []),
 ].join('; ');
 
 const nextConfig: NextConfig = {
@@ -43,11 +47,6 @@ const nextConfig: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
           { key: "Permissions-Policy", value: "microphone=(self), camera=(), geolocation=()" },
         ],
-      },
-      {
-        // Va después de la general: para la misma clave gana la última. Sólo esta página mide con Meta.
-        source: "/anuncio",
-        headers: [{ key: "Content-Security-Policy", value: politica.replace("connect-src 'self'", "connect-src 'self' https://www.facebook.com https://connect.facebook.net") }],
       },
     ];
   },

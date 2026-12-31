@@ -8,6 +8,7 @@ import { avisarCorreccion, avisarVenta } from '@/lib/bot/ventas';
 import { enviarArchivoComoHumano, enviarAudioComoHumano, enviarComoHumano, MAX_AUDIO_BYTES, prepararSubidasComoHumano } from '@/lib/enviar';
 import { MAX_ADJUNTO_BYTES, MAX_ADJUNTOS } from '@/lib/adjuntos';
 import { detalleError } from '@/lib/evolution';
+import { conexionActiva } from '@/lib/meta/conexion';
 import { ESPERA_DESHACER_MS, VENTANA_BORRADO_MS, revocarBorrados } from '@/lib/borrar';
 import { buscarChatsPorTexto, firmarMedia, leerChats, leerMensajes, type ChatVista, type MensajeVista, type NotaVista, type UrlsFirmadas } from '@/lib/queries';
 import { exigirEquipo } from '@/lib/sesion';
@@ -366,6 +367,8 @@ export async function eliminarMensaje(mensajeId: string): Promise<Resultado> {
   if (!id.success) return { ok: false, error: 'No encontramos ese mensaje.' };
   const sesion = await exigirEquipo();
   if (!sesion.ok) return sesion;
+  // Meta no tiene forma de eliminar un mensaje ya enviado.
+  if (await conexionActiva()) return { ok: false, error: 'Eliminalo desde el WhatsApp del celular, así también se le borra al cliente.' };
   const { data, error } = await supabaseAdmin()
     .from('fg_mensajes')
     .update({ borrado_at: new Date().toISOString() })

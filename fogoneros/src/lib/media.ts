@@ -54,6 +54,7 @@ export type FilaColgada = {
   id: string;
   chat_id: string;
   wa_id: string | null;
+  meta_media_id?: string | null;
   tipo: TipoMensaje;
   texto: string | null;
   media_mime: string | null;
@@ -116,7 +117,7 @@ export async function repararMedia(fila: FilaColgada): Promise<void> {
   if (!fila.wa_id) return marcarFalla(destino, fila.texto);
   return procesarMedia(
     destino,
-    { crudo: { key: { id: fila.wa_id } }, texto: fila.texto, mime: fila.media_mime, nombreArchivo: fila.media_nombre, tamano: null },
+    { crudo: fila.meta_media_id ? { metaMediaId: fila.meta_media_id } : { key: { id: fila.wa_id } }, texto: fila.texto, mime: fila.media_mime, nombreArchivo: fila.media_nombre, tamano: null },
     TIMEOUT_REPARAR_MS,
   );
 }

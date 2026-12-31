@@ -25,6 +25,7 @@ export type Config = {
   audio_path: string | null;
   audio_mime: string | null;
   audio_nombre: string | null;
+  wa_via: 'qr' | 'meta';
   wa_estado: EstadoWhatsapp;
   wa_numero: string | null;
   wa_estado_at: string | null;
@@ -46,6 +47,7 @@ export type Chat = {
   id: string;
   jid: string;
   lid: string | null;
+  wa_usuario?: string | null;
   telefono: string | null;
   nombre: string | null;
   bot_activo: boolean;

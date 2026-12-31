@@ -39,7 +39,7 @@ async function avisarDemorados(): Promise<void> {
 async function repararColgadas(): Promise<void> {
   const { data, error } = await supabaseAdmin()
     .from('fg_mensajes')
-    .select('id, chat_id, wa_id, tipo, texto, media_mime, media_nombre')
+    .select('id, chat_id, wa_id, meta_media_id, tipo, texto, media_mime, media_nombre')
     .eq('autor', 'cliente')
     .eq('estado', 'enviando')
     .lt('creado', antes(MEDIA_COLGADA_MS))

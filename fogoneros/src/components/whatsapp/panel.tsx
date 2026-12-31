@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { consultarQr, generarQr, quitarVinculo, revisarEstado } from '@/app/(panel)/whatsapp/acciones';
 import { telefonoLindo } from '@/components/formato';
+import { ConectarMeta } from '@/components/whatsapp/conectar-meta';
 import { usePanel } from '@/components/panel/vivo';
 import { useAviso } from '@/components/ui/avisos';
 import { Boton } from '@/components/ui/boton';
@@ -12,7 +13,19 @@ import { IconoTilde } from '@/components/ui/iconos';
 const CADA_MS = 2000;
 const FALLOS_TOLERADOS = 3;
 
+// ConectarMeta queda siempre en el mismo lugar: mientras la persona está en la ventana de Meta el
+// QR se cae, y si la pantalla lo volviera a montar se perdería la respuesta.
 export function PanelWhatsapp() {
+  const { config } = usePanel();
+  return (
+    <>
+      <EstadoWhatsapp />
+      {config.wa_via !== 'meta' && <ConectarMeta conQr={config.wa_estado === 'conectado'} />}
+    </>
+  );
+}
+
+function EstadoWhatsapp() {
   const { config, parcharConfig } = usePanel();
   const avisar = useAviso();
   const [qr, setQr] = useState<string | null>(null);
@@ -27,7 +40,6 @@ export function PanelWhatsapp() {
   const conectado = config.wa_estado === 'conectado';
   const mostrandoQr = esperandoQr && !conectado;
 
-  // Sin conectar, el QR se pide al entrar: quien llega acá viene a escanearlo.
   useEffect(() => {
     if (arrancado.current) return;
     arrancado.current = true;
@@ -35,8 +47,6 @@ export function PanelWhatsapp() {
       revisarEstado().then((r) => {
         if (r.ok) parcharConfig({ wa_estado: r.estado, wa_numero: r.numero });
       });
-    } else {
-      generar();
     }
   });
 
@@ -114,6 +124,13 @@ export function PanelWhatsapp() {
         </p>
         <p className="mt-2 text-tinta-2">Número vinculado</p>
         <p className="font-titulo text-4xl font-bold tabular-nums">{telefonoLindo(config.wa_numero) ?? 'Sin dato'}</p>
+        {config.wa_via === 'meta' && (
+          <ul className="mt-4 flex flex-col gap-2 border-t border-linea pt-4 text-tinta-2">
+            <li>Está conectado por el camino oficial de Meta.</li>
+            <li>Si pasaron más de 24 horas desde el último mensaje de un cliente, escribile desde el celular.</li>
+            <li>Abrí el WhatsApp Business del celular todas las semanas: si pasa mucho sin usarse, Meta lo desconecta.</li>
+          </ul>
+        )}
         <Boton variante="secundario" className="mt-5" onClick={() => setConfirmar(true)}>
           Desvincular
         </Boton>
@@ -159,17 +176,17 @@ export function PanelWhatsapp() {
   return (
     <section className="placa rounded-2xl p-5">
       {config.wa_estado === 'desconectado' ? (
-        <p>El WhatsApp se desconectó. Generá un código nuevo y escanealo desde el teléfono de Claudia.</p>
+        <p>El WhatsApp se desconectó. Volvé a conectarlo acá abajo con Meta o con un código QR.</p>
       ) : (
-        <p>Para que el bot conteste, conectá el WhatsApp de Fogoneros con un código QR.</p>
+        <p>Para que el bot conteste, conectá el WhatsApp de Fogoneros acá abajo con Meta o con un código QR.</p>
       )}
       {error && (
         <p role="alert" className="mt-3 rounded-xl border border-peligro/40 bg-peligro-fondo px-3.5 py-2.5">
           {error}
         </p>
       )}
-      <Boton grande className="mt-4 w-full" onClick={generar} disabled={generando}>
-        {generando ? 'Generando…' : error ? 'Reintentar' : 'Generar código QR'}
+      <Boton variante="secundario" className="mt-4" onClick={generar} disabled={generando}>
+        {generando ? 'Generando…' : error ? 'Reintentar' : 'Usar un código QR'}
       </Boton>
     </section>
   );

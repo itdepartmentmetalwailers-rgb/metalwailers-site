@@ -1,6 +1,7 @@
 import 'server-only';
 import { pedirRespuesta } from '@/lib/anthropic';
 import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
+import { ventanaCerrada } from '@/lib/meta/conexion';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { enviarTextoDelBot } from '@/lib/enviar';
 import { detalleError } from '@/lib/evolution';
@@ -15,6 +16,9 @@ import { cargarConversacion } from './turno';
 const POR_CORRIDA = 3;
 export const MOTIVO_RETOMAR_FALLIDO = 'Tocaba retomar esta charla hoy y no salió el mensaje';
 
+// Pasadas 24 h el bot no puede escribir por Meta sin pagar; desde el celular es gratis.
+export const MOTIVO_RETOMAR_A_MANO = 'Hoy tocaba retomar esta charla, escribile desde el WhatsApp del celular';
+
 async function retomar(chat: Chat, ahora: Date): Promise<void> {
   const db = supabaseAdmin();
   // Se reclama borrando la fecha: si dos corridas se cruzan, sólo una escribe.
@@ -28,6 +32,10 @@ async function retomar(chat: Chat, ahora: Date): Promise<void> {
   if (!data?.length) return;
 
   try {
+    if (await ventanaCerrada(chat.id)) {
+      await marcarAtencionYAvisar(chat.id, `${MOTIVO_RETOMAR_A_MANO}${chat.retomar_nota ? `: ${chat.retomar_nota}` : ''}`);
+      return;
+    }
     const { mensajes, contexto, notas } = await cargarConversacion(chat.id);
     const pedido = armarPedidoRetomar({ mensajes, contexto, notas, ahora, nota: chat.retomar_nota });
     const decision = pedido ? leerDecisionRetomar(await pedirRespuesta(pedido)) : null;

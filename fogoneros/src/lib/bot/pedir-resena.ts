@@ -1,6 +1,7 @@
 import 'server-only';
 import { SOLO_ESCUCHAR } from '@/lib/bot/modo';
 import { enviarTextoDelBot } from '@/lib/enviar';
+import { ventanaCerrada } from '@/lib/meta/conexion';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import type { Chat } from '@/lib/tipos';
 import { enHorario } from './horario';
@@ -40,7 +41,11 @@ export async function pedirResenas(ahora = new Date()): Promise<number> {
   if (error) throw new Error(`No pude leer las reseñas a pedir: ${error.code}`);
 
   let mandadas = 0;
-  for (const chat of ((data ?? []) as ParaResena[]).filter((c) => listoParaResena(c, ahora)).slice(0, POR_CORRIDA)) {
+  let intentos = 0;
+  for (const chat of ((data ?? []) as ParaResena[]).filter((c) => listoParaResena(c, ahora))) {
+    if (intentos >= POR_CORRIDA) break;
+    if (await ventanaCerrada(chat.id)) continue;
+    intentos++;
     // Se reclama antes de mandar: nunca dos pedidos a la misma persona, aunque falle el envío.
     const { data: tomado, error: errorToma } = await db
       .from('fg_chats')

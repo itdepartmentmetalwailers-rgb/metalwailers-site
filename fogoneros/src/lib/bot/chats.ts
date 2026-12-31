@@ -16,6 +16,7 @@ function filtroDeDirecciones(m: MensajeEntrante): string {
   const filtros = [`jid.eq."${m.jid}"`];
   if (m.lid) filtros.push(`lid.eq."${m.lid}"`, `jid.eq."${m.lid}"`);
   if (m.telefono) filtros.push(`telefono.eq."${m.telefono}"`);
+  if (m.waUsuario) filtros.push(`wa_usuario.eq."${m.waUsuario}"`);
   return filtros.join(',');
 }
 
@@ -35,7 +36,8 @@ function cambiosDeChat(chat: Chat, m: MensajeEntrante): Partial<Chat> {
   const cambios: Partial<Chat> = {};
   if (m.lid && !chat.lid) cambios.lid = m.lid;
   if (m.telefono && !chat.telefono) cambios.telefono = m.telefono;
-  if (chat.jid.endsWith('@lid') && m.jid.endsWith('@s.whatsapp.net')) cambios.jid = m.jid;
+  if (m.waUsuario && m.waUsuario !== chat.wa_usuario) cambios.wa_usuario = m.waUsuario;
+  if (!chat.jid.endsWith('@s.whatsapp.net') && m.jid.endsWith('@s.whatsapp.net')) cambios.jid = m.jid;
   if (m.nombre && m.nombre !== chat.nombre) cambios.nombre = m.nombre;
   if (m.origen && !chat.origen) cambios.origen = m.origen;
   if (!chat.desde_web && esDeLaWeb(m)) cambios.desde_web = true;
@@ -62,6 +64,7 @@ export async function resolverChat(m: MensajeEntrante): Promise<Chat> {
       jid: m.jid,
       lid: m.lid,
       telefono: m.telefono,
+      ...(m.waUsuario ? { wa_usuario: m.waUsuario } : {}),
       nombre: m.nombre,
       origen: m.origen,
       desde_web: esDeLaWeb(m),
@@ -79,6 +82,11 @@ export async function resolverChat(m: MensajeEntrante): Promise<Chat> {
     if (ganador) return ganador;
   }
   throw new Error(`No pude crear el chat: ${error?.code ?? 'sin datos'}`);
+}
+
+function mediaDeMeta(m: MensajeEntrante): string | null {
+  const id = (m.crudo as { metaMediaId?: unknown } | null)?.metaMediaId;
+  return typeof id === 'string' ? id : null;
 }
 
 type NuevoMensaje = {
@@ -102,6 +110,7 @@ export async function guardarEntrante({ chatId, autor, estado, m }: NuevoMensaje
         media_mime: m.mime,
         media_nombre: m.nombreArchivo,
         wa_at: m.enviadoAt ?? null,
+        ...(mediaDeMeta(m) ? { meta_media_id: mediaDeMeta(m) } : {}),
       },
       { onConflict: 'wa_id', ignoreDuplicates: true },
     )

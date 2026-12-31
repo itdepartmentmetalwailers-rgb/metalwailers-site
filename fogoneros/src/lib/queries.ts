@@ -15,7 +15,7 @@ const VIDA_URL_SEGUNDOS = 900;
 const COL_CHAT = 'id,telefono,nombre,bot_activo,atencion,atencion_motivo,no_leidos,ultimo_at,ultimo_preview,ultimo_autor,etiqueta,etiquetas,origen,desde_web,interes,interes_motivo,venta_at,venta_monto,venta_por,venta_el,venta_sugerida_at,venta_sugerida_motivo,venta_sugerida_no_at,perdido_motivo,perdido_at,retomar_el,retomar_nota';
 const COL_MENSAJE = 'id,chat_id,autor,tipo,texto,transcripcion,media_path,media_mime,media_nombre,media_vencida_at,estado,borrado_at,creado';
 const COL_NOTA = 'id,mensaje_id,chat_id,respuesta,por_que,como,activa,autor,creado';
-const COL_CONFIG = 'id,bot_activo,saludo,audio_path,audio_mime,audio_nombre,wa_estado,wa_numero';
+const COL_CONFIG = 'id,bot_activo,saludo,audio_path,audio_mime,audio_nombre,wa_estado,wa_numero,wa_via';
 
 export type ChatVista = Pick<
   Chat,
@@ -28,7 +28,7 @@ export type MensajeVista = Pick<
 export type NotaVista = Pick<Nota, 'id' | 'mensaje_id' | 'chat_id' | 'respuesta' | 'por_que' | 'como' | 'activa' | 'autor' | 'creado'>;
 export type ConfigVista = Pick<
   Config,
-  'id' | 'bot_activo' | 'saludo' | 'audio_path' | 'audio_mime' | 'audio_nombre' | 'wa_estado' | 'wa_numero'
+  'id' | 'bot_activo' | 'saludo' | 'audio_path' | 'audio_mime' | 'audio_nombre' | 'wa_estado' | 'wa_numero' | 'wa_via'
 >;
 export type UrlsFirmadas = Record<string, string>;
 

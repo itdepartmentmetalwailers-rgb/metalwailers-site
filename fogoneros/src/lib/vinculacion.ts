@@ -14,6 +14,9 @@ import {
   type EstadoConexion,
 } from '@/lib/evolution';
 
+import { conexionActiva } from '@/lib/meta/conexion';
+import { desconectarNumero } from '@/lib/meta/alta';
+
 type Vinculo = { estado: EstadoWhatsapp; qr: string | null; numero: string | null };
 type Guardado = Pick<Config, 'wa_estado' | 'wa_numero'>;
 
@@ -21,6 +24,13 @@ async function leerGuardado(): Promise<Guardado> {
   const { data, error } = await supabaseAdmin().from('fg_config').select('wa_estado, wa_numero').eq('id', 1).single();
   if (error || !data) throw new Error(`No pude leer fg_config: ${error?.code ?? 'sin fila'}`);
   return data as Guardado;
+}
+
+// Conectado por Meta, el estado del gateway no dice nada: Meta le cierra la sesión al vincular.
+async function vinculoDeMeta(): Promise<Vinculo | null> {
+  if (!(await conexionActiva())) return null;
+  const { wa_estado, wa_numero } = await leerGuardado();
+  return { estado: wa_estado, qr: null, numero: wa_numero };
 }
 
 // Condicional sobre lo leído: entre la lectura y este update desvincular() puede haber
@@ -67,12 +77,16 @@ async function asentar(conexion: EstadoConexion, guardado: Guardado) {
 }
 
 export async function estadoVinculacion(): Promise<{ estado: EstadoWhatsapp; numero: string | null }> {
+  const porMeta = await vinculoDeMeta();
+  if (porMeta) return porMeta;
   const [guardado, conexion] = await Promise.all([leerGuardado(), estadoConexion()]);
   if (conexion === 'desconocido') return { estado: guardado.wa_estado, numero: guardado.wa_numero };
   return asentar(conexion, guardado);
 }
 
 export async function iniciarVinculacion(): Promise<Vinculo> {
+  const porMeta = await vinculoDeMeta();
+  if (porMeta) return porMeta;
   const [guardado, conexion] = await Promise.all([leerGuardado(), estadoConexion()]);
   try {
     if (conexion === 'desconocido') return { estado: guardado.wa_estado, qr: null, numero: guardado.wa_numero };
@@ -92,6 +106,8 @@ export async function iniciarVinculacion(): Promise<Vinculo> {
 }
 
 export async function consultarVinculacion(): Promise<Vinculo> {
+  const porMeta = await vinculoDeMeta();
+  if (porMeta) return porMeta;
   const [guardado, conexion] = await Promise.all([leerGuardado(), estadoConexion()]);
   if (conexion === 'desconocido') return { estado: guardado.wa_estado, qr: null, numero: guardado.wa_numero };
 
@@ -115,6 +131,7 @@ export async function consultarVinculacion(): Promise<Vinculo> {
 }
 
 export async function desvincular(): Promise<void> {
+  if (await desconectarNumero()) return;
   await cerrarSesion();
   await guardar('sin_vincular', null, null);
 }
@@ -144,6 +161,7 @@ async function verificarWebhook(guardado: Guardado): Promise<void> {
 }
 
 export async function refrescarEstado(): Promise<void> {
+  if (await conexionActiva()) return;
   const [guardado, conexion] = await Promise.all([leerGuardado(), estadoConexion()]);
   if (conexion === 'desconocido') return;
 

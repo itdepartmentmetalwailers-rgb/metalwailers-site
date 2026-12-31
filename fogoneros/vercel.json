@@ -8,6 +8,9 @@
     "src/app/api/webhook/evolution/route.ts": {
       "maxDuration": 120
     },
+    "src/app/api/webhook/meta/route.ts": {
+      "maxDuration": 120
+    },
     "src/app/api/cron/pendientes/route.ts": {
       "maxDuration": 120
     }

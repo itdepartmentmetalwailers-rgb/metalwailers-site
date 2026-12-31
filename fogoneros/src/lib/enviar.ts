@@ -8,6 +8,7 @@ export { MAX_AUDIO_BYTES };
 import { MAX_ADJUNTO_BYTES, extensionDe, mimeBase, nombreLimpio, rutaDelChat, tipoDeAdjunto } from '@/lib/adjuntos';
 import { BUCKET } from '@/lib/tipos';
 import type { Autor, Chat, TipoMensaje } from '@/lib/tipos';
+import { MOTIVO_VENTANA, ventanaCerrada } from '@/lib/meta/conexion';
 import { detalleError, enviarAudio, enviarMedia, enviarTexto, mensajeDeEnvio } from '@/lib/evolution';
 
 const MAX_TEXTO = 4000;
@@ -121,6 +122,12 @@ export function apagarBotPorHumano() {
   };
 }
 
+async function trabaParaEscribir(chatId: string): Promise<string | null> {
+  const { data: config } = await supabaseAdmin().from('fg_config').select('wa_estado').eq('id', 1).maybeSingle();
+  if (config?.wa_estado !== 'conectado') return 'WhatsApp no está conectado';
+  return (await ventanaCerrada(chatId)) ? MOTIVO_VENTANA : null;
+}
+
 export async function enviarComoHumano(chatId: string, texto: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const limpio = texto.trim();
   if (!limpio) return { ok: false, error: 'El mensaje está vacío' };
@@ -134,8 +141,8 @@ export async function enviarComoHumano(chatId: string, texto: string): Promise<{
   }
   if (!chat) return { ok: false, error: 'Ese chat ya no existe' };
 
-  const { data: config } = await db.from('fg_config').select('wa_estado').eq('id', 1).maybeSingle();
-  if (config?.wa_estado !== 'conectado') return { ok: false, error: 'WhatsApp no está conectado' };
+  const traba = await trabaParaEscribir(chatId);
+  if (traba) return { ok: false, error: traba };
 
   // Antes de enviar: si el bot está en medio de un turno, tiene que ver que Claudia ya entró.
   const { error: errorChat } = await db.from('fg_chats').update(apagarBotPorHumano()).eq('id', chatId);
@@ -178,8 +185,8 @@ export async function enviarAudioComoHumano(
   }
   if (!chat) return { ok: false, error: 'Ese chat ya no existe' };
 
-  const { data: config } = await db.from('fg_config').select('wa_estado').eq('id', 1).maybeSingle();
-  if (config?.wa_estado !== 'conectado') return { ok: false, error: 'WhatsApp no está conectado' };
+  const traba = await trabaParaEscribir(chatId);
+  if (traba) return { ok: false, error: traba };
 
   const nombre = `${crypto.randomUUID()}.${extension}`;
   const path = `salientes/${chatId}/${nombre}`;
@@ -242,8 +249,8 @@ export async function enviarArchivoComoHumano(
   }
   if (!chat) return { ok: false, error: 'Ese chat ya no existe' };
 
-  const { data: config } = await db.from('fg_config').select('wa_estado').eq('id', 1).maybeSingle();
-  if (config?.wa_estado !== 'conectado') return { ok: false, error: 'WhatsApp no está conectado' };
+  const traba = await trabaParaEscribir(chatId);
+  if (traba) return { ok: false, error: traba };
 
   // Si la subida no terminó, el objeto no existe y la firma falla: no sale un mensaje vacío.
   const { data: firmada, error: errorFirma } = await db.storage.from(BUCKET).createSignedUrl(archivo.path, 900);
@@ -270,6 +277,7 @@ export async function enviarArchivoComoHumano(
         url: firmada.signedUrl,
         mime,
         nombre,
+        tamano: archivo.tamano,
         ...(caption ? { caption } : {}),
       }),
   });

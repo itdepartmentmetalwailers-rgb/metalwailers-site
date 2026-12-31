@@ -3,6 +3,7 @@ import { detalleError } from '@/lib/evolution';
 import { ejecutarTarea, registrarEntrante, type Tarea } from '@/lib/bot/entrada';
 import { interpretarEvento } from '@/lib/bot/parseo';
 import { tokenValido } from '@/lib/bot/token';
+import { conexionActiva } from '@/lib/meta/conexion';
 import { aplicarEstadoDelWebhook } from '@/lib/vinculacion';
 
 export async function POST(request: Request) {
@@ -16,6 +17,8 @@ export async function POST(request: Request) {
 
   const evento = interpretarEvento(body, process.env.EVOLUTION_INSTANCE ?? '', Date.now());
   try {
+    // Con la conexión de Meta activa, lo mismo que entra acá ya entró por allá.
+    if (await conexionActiva()) return Response.json({ ok: true });
     if (evento.tipo === 'conexion') {
       await aplicarEstadoDelWebhook(evento.estado, evento.numero);
     } else if (evento.tipo === 'mensajes') {

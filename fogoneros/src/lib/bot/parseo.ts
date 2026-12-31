@@ -7,6 +7,8 @@ export type MensajeEntrante = {
   fromMe: boolean;
   jid: string;
   lid: string | null;
+  // Sólo por Meta: identifica a quien no comparte su teléfono.
+  waUsuario?: string | null;
   telefono: string | null;
   nombre: string | null;
   tipo: TipoMensaje;

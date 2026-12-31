@@ -1,9 +1,14 @@
 import 'server-only';
+import { audioPorMeta, bajarDeMeta, mediaPorMeta, MetaError, motivoDeMeta, textoPorMeta } from '@/lib/meta/api';
+import { conexionMeta } from '@/lib/meta/conexion';
 
 // El servidor de Evolution es compartido con otras instancias en producción: todo
 // lo que sale de acá va atado a EVOLUTION_INSTANCE. La única excepción es el aviso de
 // leads, que sale del bot de Insights (AVISOS_INSTANCE) con su propia clave del gateway,
 // limitada a esa instancia (AVISOS_API_KEY).
+//
+// Cuando el número está conectado por Meta (lib/meta), los envíos salen por ahí con la misma
+// firma: quien manda no se entera. Los avisos siguen siempre por el gateway.
 
 const TIMEOUT_MS = 15_000;
 // Evolution retiene el POST mientras dura `delay` y además convierte el audio con
@@ -69,6 +74,8 @@ function waIdDe(cuerpo: unknown): string | null {
 }
 
 export async function enviarTexto(numero: string, texto: string, delayMs = 0): Promise<string | null> {
+  const meta = await conexionMeta();
+  if (meta) return textoPorMeta(meta, numero, texto, delayMs);
   const cuerpo = await evoFetch(`/message/sendText/${instancia()}`, {
     method: 'POST',
     body: { number: numero, text: texto, ...(delayMs ? { delay: delayMs } : {}) },
@@ -112,6 +119,8 @@ export async function enviarAviso(numero: string, texto: string): Promise<void> 
 }
 
 export async function enviarAudio(numero: string, base64: string, delayMs = 0): Promise<string | null> {
+  const meta = await conexionMeta();
+  if (meta) return audioPorMeta(meta, numero, base64, delayMs);
   const cuerpo = await evoFetch(`/message/sendWhatsAppAudio/${instancia()}`, {
     method: 'POST',
     body: { number: numero, audio: base64, ...(delayMs ? { delay: delayMs } : {}) },
@@ -120,10 +129,12 @@ export async function enviarAudio(numero: string, base64: string, delayMs = 0): 
   return waIdDe(cuerpo);
 }
 
-export type MediaSaliente = { tipo: 'image' | 'video' | 'document'; url: string; mime: string; nombre: string; caption?: string };
+export type MediaSaliente = { tipo: 'image' | 'video' | 'document'; url: string; mime: string; nombre: string; caption?: string; tamano?: number };
 
 // El gateway baja la URL él mismo (hasta 32 MB): se le pasa una URL firmada del bucket.
 export async function enviarMedia(numero: string, media: MediaSaliente, delayMs = 0): Promise<string | null> {
+  const meta = await conexionMeta();
+  if (meta) return mediaPorMeta(meta, numero, media, delayMs);
   const cuerpo = await evoFetch(`/message/sendMedia/${instancia()}`, {
     method: 'POST',
     body: {
@@ -150,6 +161,11 @@ export async function borrarParaTodos(remoteJid: string, waId: string): Promise<
 }
 
 export async function bajarMedia(crudo: unknown, timeoutMs = TIMEOUT_MEDIA_MS): Promise<{ base64: string; mimetype: string | null } | null> {
+  const metaMediaId = (crudo as { metaMediaId?: unknown } | null)?.metaMediaId;
+  if (typeof metaMediaId === 'string') {
+    const meta = await conexionMeta();
+    return meta ? bajarDeMeta(meta, metaMediaId, timeoutMs) : null;
+  }
   const cuerpo = (await evoFetch(`/chat/getBase64FromMediaMessage/${instancia()}`, {
     method: 'POST',
     body: { message: crudo, convertToMp4: false },
@@ -245,6 +261,7 @@ export async function cerrarSesion(): Promise<void> {
 }
 
 export function mensajeDeEnvio(error: unknown): string {
+  if (error instanceof MetaError) return motivoDeMeta(error.codigo);
   if (error instanceof EvolutionError) {
     const respuesta = (error.cuerpo as { response?: { message?: unknown } } | null)?.response?.message;
     const primero = Array.isArray(respuesta) ? (respuesta[0] as { exists?: unknown } | null) : null;
@@ -257,7 +274,8 @@ export function mensajeDeEnvio(error: unknown): string {
   return 'No se pudo enviar el mensaje por WhatsApp';
 }
 
-export function detalleError(error: unknown): { nombre: string; status?: number } {
+export function detalleError(error: unknown): { nombre: string; status?: number; codigo?: number } {
+  if (error instanceof MetaError) return { nombre: error.name, status: error.status, ...(error.codigo ? { codigo: error.codigo } : {}) };
   if (error instanceof EvolutionError) return { nombre: error.name, status: error.status };
   if (error instanceof Error) {
     const status = (error as { status?: unknown }).status;

@@ -7,6 +7,7 @@ import { ETIQUETAS, type Chat, type Config, type Etiqueta } from '@/lib/tipos';
 import { enHorario, enHorarioDeClaudia } from './horario';
 import { delayHumano } from './salida';
 import { MAX_SEGUIMIENTOS, type Decision } from './seguimiento-pedido';
+import { esperanSaludo } from './saludo';
 
 export const PANEL_URL = 'https://app.metalwailers.com';
 
@@ -379,8 +380,10 @@ export async function seguirLeads(ahora = new Date()): Promise<number> {
   if (error) throw new Error(`No pude leer los leads para seguir: ${error.code}`);
 
   const inicio = Date.now();
+  const conSaludo = await esperanSaludo(ahora);
   let mandados = 0;
   for (const candidato of (data ?? []) as (ParaSeguir & Pick<Chat, 'id'>)[]) {
+    if (conSaludo.has(candidato.id)) continue;
     if (mandados >= SEGUIMIENTOS_POR_CORRIDA || Date.now() - inicio > PLAZO_SEGUIMIENTOS_MS) break;
     const accion = queSeguimiento(candidato, ahora);
     if (accion === 'perdido') await marcarPerdido(candidato);
